@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
+using web_robotics.Services;
 
 namespace web_robotics
 {
@@ -13,26 +13,25 @@ namespace web_robotics
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
-            if (builder.Configuration["Database:Provider"] == "MySql")
+            var connectionString = builder.Configuration.GetConnectionString("MySqlDatabase");
+            if (string.IsNullOrWhiteSpace(connectionString))
             {
-                builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(
-                    builder.Configuration.GetConnectionString("MySqlDatabase")
-                    ?? throw new InvalidOperationException("Configure ConnectionStrings:MySqlDatabase with User Secrets.")));
-                builder.Services.AddScoped<RoboticsDbContext>(services => services.GetRequiredService<MySqlRoboticsDbContext>());
+                if (!builder.Environment.IsDevelopment())
+                    throw new InvalidOperationException("Configure ConnectionStrings:MySqlDatabase before starting the website.");
+
+                var dataDirectory = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+                Directory.CreateDirectory(dataDirectory);
+                var localDatabase = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
+                {
+                    DataSource = Path.Combine(dataDirectory, "robotics-development.db")
+                };
+                builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseSqlite(localDatabase.ToString()));
             }
             else
             {
-            var connection = new SqliteConnectionStringBuilder(
-                builder.Configuration.GetConnectionString("RoboticsDatabase")
-                ?? "Data Source=App_Data/robotics.db");
-            if (connection.DataSource != ":memory:")
-            {
-                connection.DataSource = Path.GetFullPath(connection.DataSource, builder.Environment.ContentRootPath);
-                Directory.CreateDirectory(Path.GetDirectoryName(connection.DataSource)!);
+                builder.Services.AddDbContext<MySqlRoboticsDbContext>(options => options.UseMySQL(connectionString));
             }
-            builder.Services.AddDbContext<RoboticsDbContext>(options => options.UseSqlite(connection.ToString()));
-            }
-            builder.Services.AddScoped<Services.RoboticsDataService>();
+            builder.Services.AddScoped<IRoboticsDataService, RoboticsDataService>();
             builder.Services.AddScoped<Services.RoboticsAssistantService>();
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
@@ -47,7 +46,7 @@ namespace web_robotics
 
             using (var scope = app.Services.CreateScope())
             {
-                DatabaseInitializer.Initialize(scope.ServiceProvider.GetRequiredService<RoboticsDbContext>());
+                DatabaseInitializer.Initialize(scope.ServiceProvider.GetRequiredService<MySqlRoboticsDbContext>());
             }
 
             var adminPort = builder.Configuration.GetValue<int?>("AdminPortal:Port") ?? 5192;
@@ -68,7 +67,8 @@ namespace web_robotics
                 var isAdminPort = context.Connection.LocalPort == adminPort;
                 var isAdminPath = context.Request.Path.StartsWithSegments("/quan-tri-noi-bo", StringComparison.OrdinalIgnoreCase);
 
-                if (!isAdminPort && isAdminPath)
+                // Cho phép truy cập /quan-tri-noi-bo khi chạy môi trường Development hoặc khi chỉ bind 1 cổng chung
+                if (!isAdminPort && isAdminPath && !app.Environment.IsDevelopment())
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
                     return;

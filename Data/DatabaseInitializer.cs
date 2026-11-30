@@ -5,17 +5,21 @@ namespace web_robotics.Data;
 
 public static class DatabaseInitializer
 {
-    public static void Initialize(RoboticsDbContext db)
+    public static void Initialize(MySqlRoboticsDbContext db)
     {
-        db.Database.Migrate();
+        if (db.Database.IsSqlite())
+            db.Database.EnsureCreated();
+        else
+            db.Database.Migrate();
         using var transaction = db.Database.BeginTransaction();
         if (!db.SeedHistory.Any(x => x.Id == 1))
         {
-            db.Members.AddRange(RoboticsMockData.GetMembers());
-            db.Projects.AddRange(RoboticsMockData.GetProjects());
-            db.Publications.AddRange(RoboticsMockData.GetPublications());
-            db.Articles.AddRange(RoboticsMockData.GetKnowledgeArticles());
-            db.Documents.AddRange(RoboticsMockData.GetLabDocs());
+            var samples = new RoboticsMockData();
+            db.Members.AddRange(samples.GetMembers());
+            db.Projects.AddRange(samples.GetProjects());
+            db.Publications.AddRange(samples.GetPublications());
+            db.Articles.AddRange(samples.GetKnowledgeArticles());
+            db.Documents.AddRange(samples.GetLabDocs());
             db.SeedHistory.Add(new DatabaseSeedState { Id = 1 });
             db.SaveChanges();
         }

@@ -12,7 +12,7 @@ namespace web_robotics.Services
         public List<string> Suggestions { get; set; } = new();
     }
 
-    public class RoboticsAssistantService(RoboticsDataService data)
+    public class RoboticsAssistantService(IRoboticsDataService data)
     {
         public ChatbotResponse ProcessQuery(string query)
         {

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace web_robotics.Controllers;
 
 [Route("quan-tri-noi-bo")]
-public class AccountController(IConfiguration configuration) : Controller
+public class AccountController(IConfiguration configuration, IWebHostEnvironment environment) : Controller
 {
     [HttpGet("dang-nhap")]
     public IActionResult Login(string? returnUrl = null)
@@ -25,9 +25,16 @@ public class AccountController(IConfiguration configuration) : Controller
     public async Task<IActionResult> Login(string username, string password, string? returnUrl = null)
     {
         var expectedUser = configuration["AdminAuth:Username"] ?? "admin";
-        var expectedPass = configuration["AdminAuth:Password"] ?? "Admin@123";
+        var expectedPass = configuration["AdminAuth:Password"];
+        if (string.IsNullOrWhiteSpace(expectedPass) && environment.IsDevelopment() &&
+            !Request.Headers.ContainsKey("X-Forwarded-For") &&
+            HttpContext.Connection.RemoteIpAddress is { } address && System.Net.IPAddress.IsLoopback(address))
+        {
+            expectedPass = "Admin@123";
+        }
 
-        if (string.Equals(username?.Trim(), expectedUser, StringComparison.OrdinalIgnoreCase) &&
+        if (!string.IsNullOrWhiteSpace(expectedPass) &&
+            string.Equals(username?.Trim(), expectedUser, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(password, expectedPass, StringComparison.Ordinal))
         {
             var claims = new List<Claim>

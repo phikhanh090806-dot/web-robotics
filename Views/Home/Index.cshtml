@@ -1,361 +1,93 @@
 @model web_robotics.Models.LabOverviewViewModel
 @{
-    ViewData["Title"] = "Phòng Thí Nghiệm Nghiên Cứu Robotics & Trí Tuệ Nhân Tạo";
+    ViewData["Title"] = "Phòng thí nghiệm Robotics & AI";
+    ViewData["LabHome"] = true;
 }
 
-<!-- Hero Section -->
-<section class="hero-gradient lab-hero py-5 py-lg-6 position-relative">
-    <div class="container py-4">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-7">
-                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-cyan-subtle text-cyan border border-info-subtle fs-sm mb-3">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                    <span>ROBOTICS · TRÍ TUỆ NHÂN TẠO · KỸ THUẬT</span>
-                </div>
-                <h1 class="display-4 fw-extrabold text-light mb-3 lh-sm">
-                    Từ ý tưởng đến <br/>
-                    <span class="text-gradient">robot của tương lai.</span>
-                </h1>
-                <p class="lead text-secondary mb-4 fs-6">
-                    Nghiên cứu chế tạo các hệ thống Robot tự hành (AMR), cánh tay robot thao tác chính xác cao, robot phỏng sinh học và thị giác máy tính 3D. Cung cấp nền tảng tri thức mở, tài liệu kỹ thuật chuẩn mực cho cộng đồng khoa học và doanh nghiệp.
-                </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a asp-controller="Projects" asp-action="Index" class="btn btn-cyan px-4 py-2 rounded-pill fw-semibold shadow">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true">
-                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                        </svg>
-                        Khám phá dự án
-                    </a>
-                    <a asp-controller="Knowledge" asp-action="Index" class="btn btn-outline-light px-4 py-2 rounded-pill fw-medium">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1" aria-hidden="true">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
-                        Đọc kiến thức Robot
-                    </a>
-                </div>
-
-                <!-- Live Quick Search Pill -->
-                <div class="mt-4 pt-3">
-                    <form class="input-group shadow-lg position-relative search-suggest-wrapper" asp-controller="Search" asp-action="Index" method="get" style="max-width: 580px;">
-                        <span class="input-group-text bg-darker border-secondary text-cyan"><i class="bi bi-search"></i></span>
-                        <input type="text" name="q" class="form-control bg-darker border-secondary text-light py-2" aria-label="Tìm kiếm kiến thức và dự án" placeholder="Tìm ROS 2, SLAM, AeroBot..." autocomplete="off" data-search-suggest="true">
-                        <button class="btn btn-primary px-4 fw-medium" type="submit">Tìm kiếm</button>
-                    </form>
-                </div>
-            </div>
-
-            <div class="col-lg-5">
-                <!-- Highlight Hero Carousel -->
-                <div class="position-relative hero-carousel-wrap">
-                    <div id="heroFeaturedCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
-                        <div class="carousel-inner rounded-4">
-                            @for (int i = 0; i < Model.FeaturedProjects.Count; i++)
-                            {
-                                var proj = Model.FeaturedProjects[i];
-                                <div class="carousel-item @(i == 0 ? "active" : "")">
-                                    <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="card bg-dark-card border-secondary rounded-4 shadow-2xl overflow-hidden card-hover-effect text-decoration-none d-block">
-                                        <img src="@proj.ImageUrl" class="card-img-top object-fit-cover" style="height: 260px;" alt="@proj.Title">
-                                        <div class="card-body p-4">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span class="status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
-                                                    <span class="status-dot"></span>@(proj.IsCompletedProduct ? "Sản phẩm tiêu biểu" : "Dự án R&D")
-                                                </span>
-                                                <small class="text-secondary">@proj.Status</small>
-                                            </div>
-                                            <h5 class="fw-bold text-light mb-1">@proj.Title</h5>
-                                            <p class="text-secondary fs-sm mb-0 line-clamp-2">@proj.ShortDescription</p>
-                                        </div>
-                                    </a>
-                                </div>
-                            }
+<section class="robot-hero" aria-label="Phòng thí nghiệm Robotics & AI">
+    <div id="featured-projects" class="carousel slide carousel-fade" data-bs-interval="false">
+        <div class="carousel-inner" aria-live="polite">
+            <div class="carousel-item active robot-hero__welcome @(Model.FeaturedProjects.Count > 0 ? "robot-hero__welcome--with-projects" : "")" role="group" aria-label="Giới thiệu phòng thí nghiệm">
+                <div class="container robot-hero__layout">
+                    <p class="robot-kicker">Phòng thí nghiệm</p>
+                    <h1 id="robot-title"><span class="robot-title__line">Robotics</span> <span class="robot-title__line robot-title__line--accent">&amp; AI.</span></h1>
+                    <img class="robot-hero__subject" src="~/images/robolab-humanoid.png" asp-append-version="true"
+                         alt="Robot hình người với giáp sáng màu và cảm biến màu hổ phách" fetchpriority="high" />
+                    <div class="robot-hero__copy" data-enter>
+                        <p class="robot-hero__intro">RoboLab nghiên cứu robot tự hành, cánh tay robot và thị giác máy tính 3D. Khám phá các nguyên mẫu, thuật toán và tài liệu kỹ thuật của phòng lab.</p>
+                        <div class="robot-actions">
+                            <a class="robot-primary" asp-controller="Projects" asp-action="Index">Khám phá dự án <span aria-hidden="true">↗</span></a>
+                            <a class="robot-link" asp-controller="Knowledge" asp-action="Index">Kho kiến thức <span aria-hidden="true">→</span></a>
                         </div>
-
-                        @if (Model.FeaturedProjects.Count > 1)
-                        {
-                            <button class="hero-carousel-arrow prev" type="button" data-bs-target="#heroFeaturedCarousel" data-bs-slide="prev" aria-label="Nội dung trước">
-                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                            </button>
-                            <button class="hero-carousel-arrow next" type="button" data-bs-target="#heroFeaturedCarousel" data-bs-slide="next" aria-label="Nội dung tiếp theo">
-                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                            </button>
-
-                            <div class="carousel-indicators hero-carousel-dots position-static mt-3 mb-0">
-                                @for (int i = 0; i < Model.FeaturedProjects.Count; i++)
-                                {
-                                    <button type="button" data-bs-target="#heroFeaturedCarousel" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")" aria-label="Chuyển tới mục @(i + 1)"></button>
-                                }
-                            </div>
-                        }
                     </div>
+                    <dl class="robot-readouts">
+                        <div><dt>Dự án robot</dt><dd>@Model.TotalProjects.ToString("00")</dd></div>
+                        <div><dt>Sản phẩm hoàn thiện</dt><dd>@Model.CompletedProducts.ToString("00")</dd></div>
+                        <div><dt>Công bố khoa học</dt><dd>@Model.ActivePublications.ToString("00")</dd></div>
+                    </dl>
                 </div>
             </div>
-        </div>
-
-        <!-- Metric Counter Strip -->
-        <div class="row g-3 mt-4 pt-2">
-            <div class="col-6 col-md-4">
-                <div class="hero-stats-box text-center">
-                    <div class="fs-1 fw-bold text-cyan">@Model.TotalProjects</div>
-                    <div class="text-secondary fs-sm fw-medium">Dự án Robot R&D</div>
-                </div>
-            </div>
-            <div class="col-6 col-md-4">
-                <div class="hero-stats-box text-center">
-                    <div class="fs-1 fw-bold text-success">@Model.CompletedProducts</div>
-                    <div class="text-secondary fs-sm fw-medium">Sản phẩm Hoàn thiện</div>
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="hero-stats-box text-center">
-                    <div class="fs-1 fw-bold text-warning">@Model.ActivePublications</div>
-                    <div class="text-secondary fs-sm fw-medium">Bài báo IEEE / Q1</div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Về Phòng Thí Nghiệm (Merged from About) -->
-<section id="about-lab" class="py-5 bg-darker border-top border-secondary-subtle">
-    <div class="container py-3">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
-            <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Về Phòng Thí Nghiệm</span>
-                <h2 class="fw-bold text-light mb-1">Hướng Nghiên Cứu &amp; Cơ Sở Vật Chất RoboLab</h2>
-                <p class="text-secondary mb-0 fs-sm">Thành lập từ năm 2015, kết hợp điều khiển tự động kinh điển, cơ khí chính xác và trí tuệ nhân tạo.</p>
-            </div>
-            <div class="mt-3 mt-md-0">
-                <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill px-3">
-                    Tài liệu &amp; Quy chuẩn Lab (SOP) <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="7" cy="17" r="2"></circle>
-                            <circle cx="17" cy="17" r="2"></circle>
-                            <path d="M5 17H3v-6l2-5h9l4 5h3v6h-2"></path>
-                            <path d="M9 17h6"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Robot Tự Hành (AMR)</h6>
-                    <p class="text-secondary fs-xs mb-0">Xe tự hành kho xưởng, Cartographer LiDAR SLAM, điều hướng Nav2 và điều phối đội xe.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Cánh Tay Robot 7-DoF</h6>
-                    <p class="text-secondary fs-xs mb-0">Điều khiển lực đàn hồi (Impedance Control), kẹp mềm phỏng sinh học và thao tác chính xác.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Thị Giác 3D &amp; AI</h6>
-                    <p class="text-secondary fs-xs mb-0">Xử lý đám mây điểm 3D, ước lượng tư thế 6-DoF và nhận diện gắp vật thể lộn xộn.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                            <rect x="9" y="9" width="6" height="6"></rect>
-                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Điều Khiển FOC &amp; RTOS</h6>
-                    <p class="text-secondary fs-xs mb-0">Thiết kế mạch điều khiển BLDC FOC, bus thời gian thực EtherCAT/CAN-FD và Xenomai.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="card bg-dark-card border-secondary rounded-4 p-4">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Xưởng Chế Tác Vi Mạch &amp; SMT</h6>
-                    <p class="text-secondary fs-xs mb-0">Trang bị dây chuyền dán linh kiện SMT tự động, lò hàn đối lưu 8 vùng nhiệt và máy hiện sóng 500MHz.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Cụm Máy Chủ GPU AI</h6>
-                    <p class="text-secondary fs-xs mb-0">Hệ thống máy chủ NVIDIA HGX chuyên dụng cho mô phỏng Sim-to-Real (Isaac Gym, MuJoCo) và huấn luyện VLA.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Khu Thử Nghiệm Thực Địa 500m²</h6>
-                    <p class="text-secondary fs-xs mb-0">Mô hình kho thông minh chuẩn công nghiệp, sàn dốc, cầu thang giả lập và khu thử nghiệm robot y tế.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Featured Projects Section -->
-<section class="py-5">
-    <div class="container py-3">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
-            <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Hệ Thống Nghiên Cứu</span>
-                <h2 class="fw-bold text-light mb-1">Dự Án Robot Tiêu Biểu</h2>
-                <p class="text-secondary mb-0 fs-sm">Các mô hình thử nghiệm và thành tựu chế tạo tại phòng thí nghiệm</p>
-            </div>
-            <div class="mt-3 mt-md-0">
-                <a asp-controller="Projects" asp-action="Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                    Xem tất cả dự án <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="row g-4">
-            @foreach (var proj in Model.FeaturedProjects)
+            @for (var i = 0; i < Model.FeaturedProjects.Count; i++)
             {
-                <div class="col-lg-4 col-md-6">
-                    <div class="card h-100 bg-dark-card border-secondary rounded-4 shadow-sm overflow-hidden card-hover-effect">
-                        <div class="position-relative">
-                            <img src="@proj.ImageUrl" class="card-img-top object-fit-cover" style="height: 200px;" alt="@proj.Title">
-                            <span class="position-absolute top-0 end-0 m-3 status-pill @(proj.IsCompletedProduct ? "status-pill-done" : "status-pill-active")">
-                                <span class="status-dot"></span>@proj.Status
-                            </span>
-                            <span class="position-absolute bottom-0 start-0 m-3 badge bg-darker text-cyan border border-secondary">
-                                @proj.Category
-                            </span>
-                        </div>
-                        <div class="card-body p-4 d-flex flex-column">
-                            <h5 class="fw-bold text-light mb-2">@proj.Title</h5>
-                            <p class="text-secondary fs-sm flex-grow-1 line-clamp-3">@proj.ShortDescription</p>
-                            
-                            <div class="mb-3 pt-2 border-top border-secondary-subtle fs-xs text-muted">
-                                <div><i class="bi bi-cpu me-1 text-cyan"></i><strong>Công nghệ:</strong> @proj.TechStack</div>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center mt-auto">
-                                <span class="fs-xs text-secondary"><i class="bi bi-person-circle me-1"></i>@proj.LeadResearcher</span>
-                                <a asp-controller="Projects" asp-action="Detail" asp-route-id="@proj.Slug" class="btn btn-sm btn-outline-cyan rounded-pill">
-                                    Chi tiết <i class="bi bi-arrow-right"></i>
-                                </a>
+                var project = Model.FeaturedProjects[i];
+                <div class="carousel-item" role="group" aria-label="Dự án @(i + 1) trên @Model.FeaturedProjects.Count">
+                    <div class="robot-feature">
+                        @if (!string.IsNullOrWhiteSpace(project.ImageUrl))
+                        {
+                            <img class="robot-hero__photo" src="@Url.Content(project.ImageUrl)" alt="" loading="lazy" />
+                        }
+                        <div class="robot-hero__veil" aria-hidden="true"></div>
+                        <div class="container robot-feature__layout">
+                            <div class="robot-feature__copy">
+                                <p class="robot-kicker">Dự án nổi bật · @project.Category</p>
+                                <h2>@project.Title</h2>
+                                <p class="robot-hero__intro">@project.ShortDescription</p>
+                                <a class="robot-primary" asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug">Xem chi tiết dự án <span aria-hidden="true">↗</span></a>
                             </div>
                         </div>
                     </div>
                 </div>
             }
         </div>
+        @if (Model.FeaturedProjects.Count > 0)
+        {
+            <div class="container robot-feature__navigation" role="group" aria-label="Chuyển slide trang chủ">
+                <button type="button" data-bs-target="#featured-projects" data-bs-slide="prev" aria-controls="featured-projects" aria-label="Slide trước">←</button>
+                <button type="button" data-bs-target="#featured-projects" data-bs-slide="next" aria-controls="featured-projects" aria-label="Slide tiếp theo">→</button>
+            </div>
+        }
     </div>
 </section>
 
-<!-- Về Phòng Thí Nghiệm (Merged from About) -->
-<section id="about-lab" class="py-5 bg-darker border-top border-secondary-subtle">
-    <div class="container py-3">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
-            <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Về Phòng Thí Nghiệm</span>
-                <h2 class="fw-bold text-light mb-1">Hướng Nghiên Cứu &amp; Cơ Sở Vật Chất RoboLab</h2>
-                <p class="text-secondary mb-0 fs-sm">Thành lập từ năm 2015, kết hợp điều khiển tự động kinh điển, cơ khí chính xác và trí tuệ nhân tạo.</p>
-            </div>
-            <div class="mt-3 mt-md-0">
-                <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill px-3">
-                    Tài liệu &amp; Quy chuẩn Lab (SOP) <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
+<section id="projects" data-scroll-reveal class="robot-projects">
+    <div class="container">
+        <div class="robot-heading">
+            <h2>Dự án robot tiêu biểu</h2>
+            <a asp-controller="Projects" asp-action="Index">Tất cả dự án <span aria-hidden="true">↗</span></a>
         </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="7" cy="17" r="2"></circle>
-                            <circle cx="17" cy="17" r="2"></circle>
-                            <path d="M5 17H3v-6l2-5h9l4 5h3v6h-2"></path>
-                            <path d="M9 17h6"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Robot Tự Hành (AMR)</h6>
-                    <p class="text-secondary fs-xs mb-0">Xe tự hành kho xưởng, Cartographer LiDAR SLAM, điều hướng Nav2 và điều phối đội xe.</p>
+        @foreach (var project in Model.FeaturedProjects)
+        {
+            var title = project.Title.Split(':', 2, StringSplitOptions.TrimEntries);
+            <a asp-controller="Projects" asp-action="Detail" asp-route-id="@project.Slug" class="robot-project">
+                <div>
+                    <span class="robot-project__category">@project.Category</span>
+                    <h3>@title[0]</h3>
+                    <p>@(title.Length > 1 ? title[1] : project.ShortDescription)</p>
                 </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Cánh Tay Robot 7-DoF</h6>
-                    <p class="text-secondary fs-xs mb-0">Điều khiển lực đàn hồi (Impedance Control), kẹp mềm phỏng sinh học và thao tác chính xác.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Thị Giác 3D &amp; AI</h6>
-                    <p class="text-secondary fs-xs mb-0">Xử lý đám mây điểm 3D, ước lượng tư thế 6-DoF và nhận diện gắp vật thể lộn xộn.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                            <rect x="9" y="9" width="6" height="6"></rect>
-                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Điều Khiển FOC &amp; RTOS</h6>
-                    <p class="text-secondary fs-xs mb-0">Thiết kế mạch điều khiển BLDC FOC, bus thời gian thực EtherCAT/CAN-FD và Xenomai.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="card bg-dark-card border-secondary rounded-4 p-4">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Xưởng Chế Tác Vi Mạch &amp; SMT</h6>
-                    <p class="text-secondary fs-xs mb-0">Trang bị dây chuyền dán linh kiện SMT tự động, lò hàn đối lưu 8 vùng nhiệt và máy hiện sóng 500MHz.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Cụm Máy Chủ GPU AI</h6>
-                    <p class="text-secondary fs-xs mb-0">Hệ thống máy chủ NVIDIA HGX chuyên dụng cho mô phỏng Sim-to-Real (Isaac Gym, MuJoCo) và huấn luyện VLA.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Khu Thử Nghiệm Thực Địa 500m²</h6>
-                    <p class="text-secondary fs-xs mb-0">Mô hình kho thông minh chuẩn công nghiệp, sàn dốc, cầu thang giả lập và khu thử nghiệm robot y tế.</p>
-                </div>
-            </div>
-        </div>
+                <div class="robot-project__tech">@string.Join(" · ", project.TechStack.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(3))</div>
+                <span class="robot-project__status">@project.Status</span>
+                <span class="robot-project__arrow" aria-hidden="true">↗</span>
+            </a>
+        }
     </div>
 </section>
 
 <!-- Robotics Knowledge Base Section -->
-<section class="py-5 bg-darker border-top border-bottom border-secondary-subtle">
+<section data-scroll-reveal class="py-5 bg-darker border-top border-bottom border-secondary-subtle">
     <div class="container py-3">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
             <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Nền Tảng Kiến Thức Chuyên Sâu</span>
-                <h2 class="fw-bold text-light mb-1">Cơ Sở Tri Thức Kỹ Thuật Robot</h2>
+                <h2 class="fw-bold text-light mb-1">Kiến thức kỹ thuật robot</h2>
                 <p class="text-secondary mb-0 fs-sm">Tài liệu, giáo trình mở và bài giảng kỹ thuật do các chuyên gia biên soạn</p>
             </div>
             <div class="mt-3 mt-md-0">
@@ -365,6 +97,11 @@
             </div>
         </div>
 
+        <label for="knowledge-search" class="robot-search-label mb-1">Tìm kiến thức và dự án</label>
+        <form asp-controller="Search" asp-action="Index" method="get" role="search" class="input-group search-suggest-wrapper robot-search mb-4">
+            <input id="knowledge-search" type="search" name="q" class="form-control" placeholder="Tìm ROS 2, SLAM, AeroBot…" aria-label="Tìm kiến thức và dự án" autocomplete="off" data-search-suggest="true" />
+            <button class="btn btn-cyan px-3" type="submit">Tìm kiếm</button>
+        </form>
         <div class="row g-4">
             @foreach (var article in Model.LatestArticles)
             {
@@ -374,12 +111,12 @@
                             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">@article.Category</span>
                             <span class="badge bg-secondary-subtle text-warning">@article.Level</span>
                         </div>
-                        <h6 class="fw-bold text-light mb-2 lh-base">
-                            <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug" class="text-light text-decoration-none hover-cyan">
+                        <h3 class="h6 fw-bold text-light mb-2 lh-base">
+                            <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug" class="stretched-link text-light text-decoration-none hover-cyan">
                                 @article.Title
                             </a>
-                        </h6>
-                        <p class="text-secondary fs-xs flex-grow-1 line-clamp-2 mb-3">@article.Summary</p>
+                        </h3>
+                        <p class="text-secondary fs-sm mb-3">@article.Summary</p>
                         
                         <div class="d-flex flex-wrap gap-1 mb-3">
                             @foreach (var tag in article.Tags.Take(2))
@@ -390,7 +127,7 @@
 
                         <div class="d-flex justify-content-between align-items-center pt-2 border-top border-secondary fs-xs text-secondary mt-auto">
                             <span>@article.ReadTimeMinutes phút đọc</span>
-                            <a asp-controller="Knowledge" asp-action="Detail" asp-route-id="@article.Slug" class="text-cyan text-decoration-none fw-medium">Đọc tóm tắt →</a>
+                            <span class="text-cyan fw-medium" aria-hidden="true">Đọc bài viết →</span>
                         </div>
                     </div>
                 </div>
@@ -399,101 +136,12 @@
     </div>
 </section>
 
-<!-- Về Phòng Thí Nghiệm (Merged from About) -->
-<section id="about-lab" class="py-5 bg-darker border-top border-secondary-subtle">
-    <div class="container py-3">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
-            <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Về Phòng Thí Nghiệm</span>
-                <h2 class="fw-bold text-light mb-1">Hướng Nghiên Cứu &amp; Cơ Sở Vật Chất RoboLab</h2>
-                <p class="text-secondary mb-0 fs-sm">Thành lập từ năm 2015, kết hợp điều khiển tự động kinh điển, cơ khí chính xác và trí tuệ nhân tạo.</p>
-            </div>
-            <div class="mt-3 mt-md-0">
-                <a asp-controller="Docs" asp-action="Index" class="btn btn-sm btn-outline-cyan rounded-pill px-3">
-                    Tài liệu &amp; Quy chuẩn Lab (SOP) <i class="bi bi-arrow-right ms-1"></i>
-                </a>
-            </div>
-        </div>
-
-        <div class="row g-4 mb-4">
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="7" cy="17" r="2"></circle>
-                            <circle cx="17" cy="17" r="2"></circle>
-                            <path d="M5 17H3v-6l2-5h9l4 5h3v6h-2"></path>
-                            <path d="M9 17h6"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Robot Tự Hành (AMR)</h6>
-                    <p class="text-secondary fs-xs mb-0">Xe tự hành kho xưởng, Cartographer LiDAR SLAM, điều hướng Nav2 và điều phối đội xe.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Cánh Tay Robot 7-DoF</h6>
-                    <p class="text-secondary fs-xs mb-0">Điều khiển lực đàn hồi (Impedance Control), kẹp mềm phỏng sinh học và thao tác chính xác.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"></path>
-                            <circle cx="12" cy="12" r="3"></circle>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Thị Giác 3D &amp; AI</h6>
-                    <p class="text-secondary fs-xs mb-0">Xử lý đám mây điểm 3D, ước lượng tư thế 6-DoF và nhận diện gắp vật thể lộn xộn.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 bg-dark-card border-secondary rounded-4 p-4 card-hover-effect">
-                    <div class="brand-icon-box mb-3" style="width: 44px; height: 44px;" aria-hidden="true">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                            <rect x="9" y="9" width="6" height="6"></rect>
-                            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
-                        </svg>
-                    </div>
-                    <h6 class="fw-bold text-light mb-2">Điều Khiển FOC &amp; RTOS</h6>
-                    <p class="text-secondary fs-xs mb-0">Thiết kế mạch điều khiển BLDC FOC, bus thời gian thực EtherCAT/CAN-FD và Xenomai.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="card bg-dark-card border-secondary rounded-4 p-4">
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Xưởng Chế Tác Vi Mạch &amp; SMT</h6>
-                    <p class="text-secondary fs-xs mb-0">Trang bị dây chuyền dán linh kiện SMT tự động, lò hàn đối lưu 8 vùng nhiệt và máy hiện sóng 500MHz.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Cụm Máy Chủ GPU AI</h6>
-                    <p class="text-secondary fs-xs mb-0">Hệ thống máy chủ NVIDIA HGX chuyên dụng cho mô phỏng Sim-to-Real (Isaac Gym, MuJoCo) và huấn luyện VLA.</p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Khu Thử Nghiệm Thực Địa 500m²</h6>
-                    <p class="text-secondary fs-xs mb-0">Mô hình kho thông minh chuẩn công nghiệp, sàn dốc, cầu thang giả lập và khu thử nghiệm robot y tế.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
 <!-- Research Publications IEEE Strip -->
-<section class="py-5">
+<section data-scroll-reveal class="py-5">
     <div class="container py-3">
         <div class="row align-items-center mb-4">
             <div class="col-md-8">
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Thành Tựu Học Thuật</span>
-                <h2 class="fw-bold text-light mb-1">Công Bố Khoa Học Quốc Tế</h2>
+                <h2 class="fw-bold text-light mb-1">Công bố khoa học</h2>
                 <p class="text-secondary fs-sm mb-0">Các công trình xuất bản tại IEEE Transactions, ICRA, IROS</p>
             </div>
             <div class="col-md-4 text-md-end mt-3 mt-md-0">
@@ -515,7 +163,7 @@
                                     <span class="badge bg-secondary-subtle text-light">Năm @pub.Year</span>
                                     <span class="badge bg-info-subtle text-info">@pub.Category</span>
                                 </div>
-                                <h5 class="fw-bold text-light mb-1">@pub.Title</h5>
+                                <h3 class="h5 fw-bold text-light mb-1">@pub.Title</h3>
                                 <p class="text-cyan fs-xs mb-2"><i class="bi bi-people me-1"></i>@pub.Authors &bull; <em>@pub.JournalOrConference</em></p>
                                 <p class="text-secondary fs-sm mb-0">@pub.Abstract</p>
                             </div>
@@ -533,13 +181,11 @@
     </div>
 </section>
 
-<!-- Về Phòng Thí Nghiệm (Merged from About) -->
-<section id="about-lab" class="py-5 bg-darker border-top border-secondary-subtle">
+<section data-scroll-reveal id="about-lab" class="py-5 bg-darker border-top border-secondary-subtle">
     <div class="container py-3">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
             <div>
-                <span class="text-cyan fw-bold text-uppercase fs-xs tracking-wider">Về Phòng Thí Nghiệm</span>
-                <h2 class="fw-bold text-light mb-1">Hướng Nghiên Cứu &amp; Cơ Sở Vật Chất RoboLab</h2>
+                <h2 class="fw-bold text-light mb-1">Bên trong RoboLab</h2>
                 <p class="text-secondary mb-0 fs-sm">Thành lập từ năm 2015, kết hợp điều khiển tự động kinh điển, cơ khí chính xác và trí tuệ nhân tạo.</p>
             </div>
             <div class="mt-3 mt-md-0">
@@ -560,7 +206,7 @@
                             <path d="M9 17h6"></path>
                         </svg>
                     </div>
-                    <h6 class="fw-bold text-light mb-2">Robot Tự Hành (AMR)</h6>
+                    <h3 class="h6 fw-bold text-light mb-2">Robot Tự Hành (AMR)</h3>
                     <p class="text-secondary fs-xs mb-0">Xe tự hành kho xưởng, Cartographer LiDAR SLAM, điều hướng Nav2 và điều phối đội xe.</p>
                 </div>
             </div>
@@ -571,7 +217,7 @@
                             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
                         </svg>
                     </div>
-                    <h6 class="fw-bold text-light mb-2">Cánh Tay Robot 7-DoF</h6>
+                    <h3 class="h6 fw-bold text-light mb-2">Cánh Tay Robot 7-DoF</h3>
                     <p class="text-secondary fs-xs mb-0">Điều khiển lực đàn hồi (Impedance Control), kẹp mềm phỏng sinh học và thao tác chính xác.</p>
                 </div>
             </div>
@@ -583,7 +229,7 @@
                             <circle cx="12" cy="12" r="3"></circle>
                         </svg>
                     </div>
-                    <h6 class="fw-bold text-light mb-2">Thị Giác 3D &amp; AI</h6>
+                    <h3 class="h6 fw-bold text-light mb-2">Thị Giác 3D &amp; AI</h3>
                     <p class="text-secondary fs-xs mb-0">Xử lý đám mây điểm 3D, ước lượng tư thế 6-DoF và nhận diện gắp vật thể lộn xộn.</p>
                 </div>
             </div>
@@ -596,7 +242,7 @@
                             <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
                         </svg>
                     </div>
-                    <h6 class="fw-bold text-light mb-2">Điều Khiển FOC &amp; RTOS</h6>
+                    <h3 class="h6 fw-bold text-light mb-2">Điều Khiển FOC &amp; RTOS</h3>
                     <p class="text-secondary fs-xs mb-0">Thiết kế mạch điều khiển BLDC FOC, bus thời gian thực EtherCAT/CAN-FD và Xenomai.</p>
                 </div>
             </div>
@@ -605,15 +251,15 @@
         <div class="card bg-dark-card border-secondary rounded-4 p-4">
             <div class="row g-4">
                 <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Xưởng Chế Tác Vi Mạch &amp; SMT</h6>
+                    <h3 class="h6 fw-bold text-light mb-1">Xưởng Chế Tác Vi Mạch &amp; SMT</h3>
                     <p class="text-secondary fs-xs mb-0">Trang bị dây chuyền dán linh kiện SMT tự động, lò hàn đối lưu 8 vùng nhiệt và máy hiện sóng 500MHz.</p>
                 </div>
                 <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Cụm Máy Chủ GPU AI</h6>
+                    <h3 class="h6 fw-bold text-light mb-1">Cụm Máy Chủ GPU AI</h3>
                     <p class="text-secondary fs-xs mb-0">Hệ thống máy chủ NVIDIA HGX chuyên dụng cho mô phỏng Sim-to-Real (Isaac Gym, MuJoCo) và huấn luyện VLA.</p>
                 </div>
                 <div class="col-md-4">
-                    <h6 class="fw-bold text-light mb-1">Khu Thử Nghiệm Thực Địa 500m²</h6>
+                    <h3 class="h6 fw-bold text-light mb-1">Khu Thử Nghiệm Thực Địa 500m²</h3>
                     <p class="text-secondary fs-xs mb-0">Mô hình kho thông minh chuẩn công nghiệp, sàn dốc, cầu thang giả lập và khu thử nghiệm robot y tế.</p>
                 </div>
             </div>
@@ -621,3 +267,8 @@
     </div>
 </section>
 
+@section Scripts {
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+    <script defer src="~/js/home-motion.js" asp-append-version="true"></script>
+}

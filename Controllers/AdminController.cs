@@ -8,7 +8,7 @@ namespace web_robotics.Controllers;
 
 [Authorize(Roles = "Admin")]
 [Route("quan-tri-noi-bo")]
-public class AdminController(RoboticsDbContext db) : Controller
+public class AdminController(MySqlRoboticsDbContext db) : Controller
 {
     [HttpGet("")]
     public IActionResult Index(string tab = "projects")
@@ -278,11 +278,28 @@ public class AdminController(RoboticsDbContext db) : Controller
 
     private static string Slugify(string input)
     {
-        var chars = input.Trim().ToLowerInvariant()
-            .Select(c => char.IsLetterOrDigit(c) ? c : '-')
+        if (string.IsNullOrWhiteSpace(input)) return Guid.NewGuid().ToString("N")[..8];
+
+        // Loại bỏ dấu tiếng Việt chuẩn
+        var normalized = input.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in normalized)
+        {
+            var uc = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+            if (uc != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                if (c == 'đ' || c == 'Đ') sb.Append('d');
+                else sb.Append(c);
+            }
+        }
+        var cleanText = sb.ToString().Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant();
+
+        var chars = cleanText
+            .Select(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : '-')
             .ToArray();
         var raw = new string(chars);
         while (raw.Contains("--")) raw = raw.Replace("--", "-");
-        return raw.Trim('-');
+        var res = raw.Trim('-');
+        return string.IsNullOrWhiteSpace(res) ? Guid.NewGuid().ToString("N")[..8] : res;
     }
 }

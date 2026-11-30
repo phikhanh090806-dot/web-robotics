@@ -33,9 +33,9 @@ namespace web_robotics.Controllers
     {
         private readonly RoboticsAssistantService _assistantService;
 
-        private readonly RoboticsDataService _data;
+        private readonly IRoboticsDataService _data;
 
-        public SearchController(RoboticsAssistantService assistantService, RoboticsDataService data)
+        public SearchController(RoboticsAssistantService assistantService, IRoboticsDataService data)
         {
             _assistantService = assistantService;
             _data = data;

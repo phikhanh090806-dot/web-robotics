@@ -4,9 +4,9 @@ using web_robotics.Models;
 
 namespace web_robotics.Services
 {
-    public static class RoboticsMockData
+    public sealed class RoboticsMockData : IRoboticsDataService
     {
-        public static List<LabMember> GetMembers()
+        public List<LabMember> GetMembers()
         {
             return new List<LabMember>
             {
@@ -85,7 +85,7 @@ namespace web_robotics.Services
             };
         }
 
-        public static List<ProjectItem> GetProjects()
+        public List<ProjectItem> GetProjects()
         {
             return new List<ProjectItem>
             {
@@ -230,7 +230,7 @@ namespace web_robotics.Services
             };
         }
 
-        public static List<ResearchPublication> GetPublications()
+        public List<ResearchPublication> GetPublications()
         {
             return new List<ResearchPublication>
             {
@@ -302,7 +302,7 @@ namespace web_robotics.Services
             };
         }
 
-        public static List<KnowledgeArticle> GetKnowledgeArticles()
+        public List<KnowledgeArticle> GetKnowledgeArticles()
         {
             return new List<KnowledgeArticle>
             {
@@ -501,7 +501,7 @@ Tiêu chuẩn này quy định các yêu cầu kỹ thuật tối thiểu để 
             };
         }
 
-        public static List<LabDocGuide> GetLabDocs()
+        public List<LabDocGuide> GetLabDocs()
         {
             return new List<LabDocGuide>
             {
@@ -563,7 +563,7 @@ Tiêu chuẩn này quy định các yêu cầu kỹ thuật tối thiểu để 
             };
         }
 
-        public static LabOverviewViewModel GetLabOverview()
+        public LabOverviewViewModel GetLabOverview()
         {
             var projects = GetProjects();
             var publications = GetPublications();

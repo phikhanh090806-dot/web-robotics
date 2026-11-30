@@ -4,7 +4,7 @@ using web_robotics.Models;
 
 namespace web_robotics.Services;
 
-public class RoboticsDataService(RoboticsDbContext db)
+public class RoboticsDataService(MySqlRoboticsDbContext db) : IRoboticsDataService
 {
     public List<ProjectItem> GetProjects() => db.Projects.AsNoTracking().OrderBy(x => x.Id).ToList();
     public List<ResearchPublication> GetPublications() => db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenBy(x => x.Id).ToList();
@@ -18,7 +18,10 @@ public class RoboticsDataService(RoboticsDbContext db)
         ActivePublications = db.Publications.Count(),
         FeaturedProjects = db.Projects.AsNoTracking().OrderBy(x => x.Id).Take(3).ToList(),
         RecentPublications = db.Publications.AsNoTracking().OrderByDescending(x => x.Year).ThenBy(x => x.Id).Take(3).ToList(),
-        LatestArticles = db.Articles.AsNoTracking().AsEnumerable().OrderByDescending(x => DateOnly.ParseExact(x.PublishedDate, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture)).ThenBy(x => x.Id).Take(3).ToList()
+        LatestArticles = db.Articles.AsNoTracking().AsEnumerable()
+            .OrderByDescending(x => DateOnly.TryParseExact(x.PublishedDate, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : DateOnly.MinValue)
+            .ThenByDescending(x => x.Id)
+            .Take(3).ToList()
     };
 }
 

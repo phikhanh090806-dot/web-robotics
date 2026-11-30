@@ -6,8 +6,8 @@ namespace web_robotics.Controllers
 {
     public class ResearchController : Controller
     {
-        private readonly RoboticsDataService _data;
-        public ResearchController(RoboticsDataService data) => _data = data;
+        private readonly IRoboticsDataService _data;
+        public ResearchController(IRoboticsDataService data) => _data = data;
 
         public IActionResult Index(string? category, int? year)
         {

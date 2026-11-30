@@ -1,14 +1,28 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System.Text.Json;
+using web_robotics.Models;
 
 namespace web_robotics.Data;
 
-public class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbContext> options) : RoboticsDbContext(options)
+public class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbContext> options) : DbContext(options)
 {
+    public DbSet<LabMember> Members => Set<LabMember>();
+    public DbSet<ProjectItem> Projects => Set<ProjectItem>();
+    public DbSet<ResearchPublication> Publications => Set<ResearchPublication>();
+    public DbSet<KnowledgeArticle> Articles => Set<KnowledgeArticle>();
+    public DbSet<LabDocGuide> Documents => Set<LabDocGuide>();
+    public DbSet<DatabaseSeedState> SeedHistory => Set<DatabaseSeedState>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ProjectItem>().HasIndex(x => x.Slug).IsUnique();
+        modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => x.Slug).IsUnique();
+        modelBuilder.Entity<ResearchPublication>().HasIndex(x => x.Year);
+        modelBuilder.Entity<ProjectItem>().HasIndex(x => x.Category);
+        modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => x.Category);
+        modelBuilder.Entity<LabDocGuide>().HasIndex(x => x.Category);
+
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
             foreach (var property in entity.GetProperties().Where(p => p.ClrType == typeof(string)))
@@ -35,4 +49,9 @@ public class MySqlRoboticsDbContext(DbContextOptions<MySqlRoboticsDbContext> opt
             value => value.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
             value => value.ToList()));
     }
+}
+
+public class DatabaseSeedState
+{
+    public int Id { get; set; }
 }

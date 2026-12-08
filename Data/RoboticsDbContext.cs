@@ -20,6 +20,9 @@ public class RoboticsDbContext(DbContextOptions options) : DbContext(options)
             .HasForeignKey<ProjectDraft>(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<ProjectDraft>().Property(x => x.Revision).IsConcurrencyToken();
         modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => x.Slug).IsUnique();
+        modelBuilder.Entity<KnowledgeArticle>().HasQueryFilter(x => x.ReviewStatus == ArticleReviewStatus.Published);
+        modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => new { x.ReviewStatus, x.Id });
+        modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => new { x.SubmittedById, x.Id });
         modelBuilder.Entity<ResearchPublication>().HasIndex(x => x.Year);
         modelBuilder.Entity<ProjectItem>().HasIndex(x => x.Category);
         modelBuilder.Entity<KnowledgeArticle>().HasIndex(x => x.Category);

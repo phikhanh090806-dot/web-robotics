@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
 using web_robotics.Models;
+using web_robotics.Services;
 
 namespace web_robotics.Controllers;
 
 [Authorize(Roles = AdminAccount.ContentRoles)]
 [Route("quan-tri-noi-bo")]
-public class AdminController(RoboticsDbContext db, ILogger<AdminController> logger, IWebHostEnvironment environment) : Controller
+public class AdminController(RoboticsDbContext db, ILogger<AdminController> logger, IWebHostEnvironment environment,
+    ReviewListUpdates reviewUpdates) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string? tab = null, string? q = null,
@@ -19,8 +21,12 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         category = category?.Trim() ?? "";
         if (string.IsNullOrEmpty(tab))
             tab = AdminAccess.Modules.FirstOrDefault(module => User.Allows(module.Key, ContentAccess.Read)).Key;
+        if (string.IsNullOrEmpty(tab) && User.IsInRole(AdminAccount.User))
+            return RedirectToAction("UserHome", "Account");
         if (string.IsNullOrEmpty(tab) || !AdminAccess.Modules.Any(module => module.Key == tab)
-            || !User.Allows(tab, edit.HasValue ? ContentAccess.Edit : ContentAccess.Read))
+            || !(tab == "articles" && edit == 0
+                ? User.CanWriteArticle()
+                : User.Allows(tab, edit.HasValue ? ContentAccess.Edit : ContentAccess.Read)))
             return Forbid();
 
         object? editor = null;
@@ -123,6 +129,9 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         try
         {
             db.SaveChanges();
+            if (tab == "articles") reviewUpdates.ArticlesChanged();
+            if (editor is KnowledgeArticle { ReviewStatus: ArticleReviewStatus.Pending })
+                return RedirectToAction("UserHome", "Account");
             return BackToList(tab);
         }
         catch (DbUpdateException exception)
@@ -146,6 +155,8 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         {
             db.Remove(item);
             db.SaveChanges();
+            if (tab == "articles") reviewUpdates.ArticlesChanged();
+            if (tab == "projects") reviewUpdates.ProjectsChanged();
             TempData["Success"] = $"Đã xóa \"{title}\".";
         }
         catch (DbUpdateConcurrencyException)
@@ -163,25 +174,69 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
     [HttpGet("du-an/cho-duyet")]
     [RequireContentAccess("projects", ContentAccess.Edit)]
-    public async Task<IActionResult> ProjectReviews(int page = 1)
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ProjectReviews(int page = 1, string? q = null, string? category = null, bool fragment = false)
     {
+        q = q?.Trim() ?? "";
+        category = category is "new" or "update" ? category : "";
         var drafts = db.ProjectDrafts.AsNoTracking();
-        var pages = Math.Max(1, (int)Math.Ceiling(await drafts.CountAsync() / (double)AdminIndexModel.PageSize));
+        if (q.Length > 0)
+        {
+            var search = q.ToLowerInvariant();
+            drafts = drafts.Where(x => x.Title.ToLower().Contains(search));
+        }
+        if (category == "new") drafts = drafts.Where(x => x.ProjectId == null);
+        if (category == "update") drafts = drafts.Where(x => x.ProjectId != null);
+
+        var count = await drafts.CountAsync();
+        var pages = Math.Max(1, (int)Math.Ceiling(count / (double)AdminIndexModel.PageSize));
         page = Math.Clamp(page, 1, pages);
         var rows = await drafts.OrderByDescending(x => x.UpdatedUtc).ThenBy(x => x.Id)
             .Skip((page - 1) * AdminIndexModel.PageSize).Take(AdminIndexModel.PageSize)
             .Select(x => new ProjectReviewRow(x.Id, x.Title, x.ProjectId != null, x.Revision)).ToListAsync();
-        return View(new ProjectReviewList(rows, page, pages));
+        var model = new ProjectReviewList(rows, page, pages, count, q, category);
+        return fragment ? PartialView("_ProjectReviewRows", model) : View(model);
+    }
+
+    [HttpGet("du-an/cho-duyet/updates")]
+    [RequireContentAccess("projects", ContentAccess.Edit)]
+    public Task ProjectReviewUpdates() => StreamReviewUpdates(reviewUpdates.WatchProjects);
+
+    [HttpGet("bai-viet/cho-duyet/updates")]
+    [Authorize(Roles = AdminAccount.Administrator)]
+    public Task ArticleReviewUpdates() => StreamReviewUpdates(reviewUpdates.WatchArticles);
+
+    private async Task StreamReviewUpdates(Func<Task> watch)
+    {
+        var cancellation = HttpContext.RequestAborted;
+        Response.ContentType = "text/event-stream";
+        Response.Headers.CacheControl = "no-cache";
+        HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+        try
+        {
+            while (!cancellation.IsCancellationRequested)
+            {
+                var next = watch();
+                await Response.WriteAsync("data: refresh\n\n", cancellation);
+                await Response.Body.FlushAsync(cancellation);
+                await Task.WhenAny(next, Task.Delay(TimeSpan.FromSeconds(30), cancellation));
+            }
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            // The browser closed the stream.
+        }
     }
 
     [HttpGet("du-an/cho-duyet/{id:guid}")]
     [RequireContentAccess("projects", ContentAccess.Edit)]
-    public async Task<IActionResult> ReviewProject(Guid id)
+    public async Task<IActionResult> ReviewProject(Guid id, string? q = null, string? category = null, int page = 1)
     {
         var draft = await db.ProjectDrafts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
         return draft == null ? NotFound() : View(nameof(Index), new AdminIndexModel
         {
-            Tab = "projects", Editor = draft.ReadContent(), DraftId = id, DraftRevision = draft.Revision
+            Tab = "projects", Editor = draft.ReadContent(), DraftId = id, DraftRevision = draft.Revision,
+            Query = q ?? "", Category = category ?? "", Page = Math.Max(1, page)
         });
     }
 
@@ -322,8 +377,17 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
             logger.LogWarning("Could not save project draft {Id}: {ErrorType}", draftId, exception.GetType().Name);
             return EditorError("projects", model, "Không thể lưu. Kiểm tra slug và mở lại bản nháp mới nhất trước khi thử lại.");
         }
+        reviewUpdates.ProjectsChanged();
         TempData["Success"] = publish ? $"Đã xuất bản “{model.Title}”." : "Đã lưu bản nháp. Bạn có thể tiếp tục chỉnh sửa và xem trước.";
-        return publish ? BackToList("projects") : RedirectToAction(nameof(ReviewProject), new { id = draftId });
+        var reviewFilters = new
+        {
+            q = Request.Form["q"].ToString(),
+            category = Request.Form["filterCategory"].ToString(),
+            page = Request.Form["page"].ToString()
+        };
+        return publish
+            ? RedirectToAction(nameof(ProjectReviews), reviewFilters)
+            : RedirectToAction(nameof(ReviewProject), new { id = draftId, reviewFilters.q, reviewFilters.category, reviewFilters.page });
     }
 
     private IActionResult DraftConflict()
@@ -385,10 +449,12 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     }
 
     [HttpPost("SaveArticle")]
-    [RequireContentAccess("articles", ContentAccess.Edit)]
     [ValidateAntiForgeryToken]
     public IActionResult SaveArticle(KnowledgeArticle model, string? tagsText)
     {
+        if (!(model.Id == 0 ? User.CanWriteArticle() : User.Allows("articles", ContentAccess.Edit)))
+            return Forbid();
+
         model.Tags = SplitComma(tagsText);
         model.Category ??= string.Empty;
         model.Level ??= string.Empty;
@@ -398,6 +464,9 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         model.ContentMarkdown ??= string.Empty;
         if (ModelState[nameof(model.Id)]?.Errors.Count > 0 || model.Id < 0)
             return BadRequest();
+        var submittedByUser = User.IsInRole(AdminAccount.User);
+        if (submittedByUser && string.IsNullOrWhiteSpace(model.ContentMarkdown))
+            return EditorError("articles", model, "Hãy nhập nội dung bài viết trước khi gửi duyệt.");
 
         if (string.IsNullOrWhiteSpace(model.Title))
         {
@@ -418,17 +487,31 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
 
         if (model.Slug.Length == 0)
             return EditorError("articles", model, "Hãy nhập slug có ít nhất một chữ cái hoặc chữ số.");
-        if (model.Id != 0 && db.Articles.Any(x => x.Slug == model.Slug && x.Id != model.Id))
+        var allArticles = db.Articles.IgnoreQueryFilters();
+        if (model.Id != 0 && allArticles.Any(x => x.Slug == model.Slug && x.Id != model.Id))
             return EditorError("articles", model, "Slug đã được sử dụng. Hãy nhập slug khác.");
 
         if (model.Id == 0)
         {
-            if (db.Articles.Any(x => x.Slug == model.Slug))
+            if (allArticles.Any(x => x.Slug == model.Slug))
             {
                 model.Slug = $"{model.Slug}-{Guid.NewGuid().ToString("N")[..8]}";
             }
+            model.ReviewStatus = ArticleReviewStatus.Published;
+            model.SubmittedById = null;
+            if (submittedByUser)
+            {
+                if (!int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+                    return Forbid();
+                model.ReviewStatus = ArticleReviewStatus.Pending;
+                model.SubmittedById = userId;
+                model.PublishedDate = string.Empty;
+            }
+
             db.Articles.Add(model);
-            TempData["Success"] = $"Đã thêm bài viết \"{model.Title}\".";
+            TempData["Success"] = submittedByUser
+                ? $"Đã gửi bài viết \"{model.Title}\" để Admin kiểm duyệt."
+                : $"Đã thêm bài viết \"{model.Title}\".";
         }
         else
         {
@@ -454,12 +537,66 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         return SaveEditor("articles", model);
     }
 
+    [Authorize(Roles = AdminAccount.Administrator)]
+    [HttpGet("bai-viet/cho-duyet")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ArticleReviews(int page = 1, bool fragment = false)
+    {
+        var cancellation = HttpContext.RequestAborted;
+        var pending = db.Articles.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.ReviewStatus == ArticleReviewStatus.Pending);
+        var total = await pending.CountAsync(cancellation);
+        var pages = Math.Max(1, (int)Math.Ceiling(total / (double)AdminIndexModel.PageSize));
+        page = Math.Clamp(page, 1, pages);
+        var rows = await pending.OrderByDescending(x => x.Id)
+            .Skip((page - 1) * AdminIndexModel.PageSize).Take(AdminIndexModel.PageSize)
+            .Select(x => new ArticleReviewRow(x.Id, x.Title, x.Author, x.Category, x.Slug, x.ReviewStatus))
+            .ToListAsync(cancellation);
+        var model = new ArticleReviewList(rows, page, pages, total);
+        return fragment ? PartialView("_ArticleReviewRows", model) : View(model);
+    }
+
+    [Authorize(Roles = AdminAccount.Administrator)]
+    [HttpGet("bai-viet/cho-duyet/{id:int}")]
+    public async Task<IActionResult> ReviewArticle(int id)
+    {
+        var article = await db.Articles.IgnoreQueryFilters().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == id && x.ReviewStatus == ArticleReviewStatus.Pending, HttpContext.RequestAborted);
+        return article == null ? NotFound() : View(article);
+    }
+
+    [Authorize(Roles = AdminAccount.Administrator)]
+    [HttpPost("bai-viet/cho-duyet/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DecideArticleReview(int id, bool? approve)
+    {
+        if (approve == null) return BadRequest();
+
+        var status = approve.Value ? ArticleReviewStatus.Published : ArticleReviewStatus.Rejected;
+        var date = approve.Value ? DateTime.Today.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) : "";
+        var changed = await db.Articles.IgnoreQueryFilters()
+            .Where(x => x.Id == id && x.ReviewStatus == ArticleReviewStatus.Pending)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(x => x.ReviewStatus, status)
+                .SetProperty(x => x.PublishedDate, date), HttpContext.RequestAborted);
+
+        if (changed == 0)
+            TempData["Error"] = "Bài viết này đã được xử lý hoặc không còn tồn tại.";
+        else
+        {
+            reviewUpdates.ArticlesChanged();
+            TempData["Success"] = approve.Value ? "Đã duyệt và xuất bản bài viết." : "Đã từ chối bài viết.";
+        }
+
+        return RedirectToAction(nameof(ArticleReviews));
+    }
+
     [HttpPost("DeleteArticle")]
     [RequireContentAccess("articles", ContentAccess.Manage)]
     [ValidateAntiForgeryToken]
     public IActionResult DeleteArticle(int id)
     {
-        var item = db.Articles.Find(id);
+        var item = db.Articles.FirstOrDefault(x => x.Id == id);
         return DeleteItem("articles", item, item?.Title);
     }
 
@@ -587,7 +724,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UploadImages(List<IFormFile> files)
     {
-        if (!User.Allows("projects", ContentAccess.Edit) && !User.Allows("articles", ContentAccess.Edit))
+        if (!User.Allows("projects", ContentAccess.Edit) && !User.CanWriteArticle())
             return Forbid();
 
         if (files == null || files.Count == 0)
@@ -621,7 +758,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ImportWord(IFormFile? file)
     {
-        if (!User.Allows("projects", ContentAccess.Edit) && !User.Allows("articles", ContentAccess.Edit))
+        if (!User.Allows("projects", ContentAccess.Edit) && !User.CanWriteArticle())
             return Forbid();
 
         if (file == null || file.Length <= 0)

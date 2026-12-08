@@ -14,7 +14,7 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
     [HttpGet("")]
     public async Task<IActionResult> Index() =>
         View(await db.Accounts.AsNoTracking().OrderBy(x => x.Username)
-            .Select(x => new AccountRow(x.Id, x.Username, x.Role, x.JobTitle, x.Enabled, x.ContentPermissions))
+            .Select(x => new AccountRow(x.Id, x.Username, x.Role, x.JobTitle, x.Enabled, x.ContentPermissions, x.GoogleSubject != null))
             .ToListAsync(HttpContext.RequestAborted));
 
     [HttpPost("them")]
@@ -36,7 +36,7 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
             NormalizedUsername = AdminAccount.Normalize(username),
             Role = role!,
             JobTitle = jobTitle,
-            ContentPermissions = role == AdminAccount.Administrator ? AdminAccess.All : permissions
+            ContentPermissions = AdminAccess.ForRole(role!, permissions)
         };
         var cancellation = HttpContext.RequestAborted;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
@@ -67,6 +67,8 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
         var account = await db.Accounts.SingleOrDefaultAsync(x => x.Id == id, cancellation);
         if (account == null)
             return Back("Không tìm thấy tài khoản.");
+        if (account.GoogleSubject != null && role != AdminAccount.User)
+            return Back("Tài khoản Google chỉ dùng vai trò Người dùng.");
 
         if (account.Enabled && account.Role == AdminAccount.Administrator &&
             (!enabled || role != AdminAccount.Administrator) &&
@@ -76,13 +78,13 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
         account.Role = role!;
         account.JobTitle = jobTitle;
         account.Enabled = enabled;
-        account.ContentPermissions = role == AdminAccount.Administrator ? AdminAccess.All : permissions;
+        account.ContentPermissions = AdminAccess.ForRole(role!, permissions);
         await db.SaveChangesAsync(cancellation);
         await transaction.CommitAsync(cancellation);
         return Back("Đã cập nhật quyền tài khoản.", success: true);
     }
 
-    private static bool ValidRole(string? role) => role is AdminAccount.Administrator or AdminAccount.Editor;
+    private static bool ValidRole(string? role) => role is AdminAccount.Administrator or AdminAccount.Editor or AdminAccount.User;
 
     private IActionResult Back(string message, bool success = false)
     {
@@ -90,5 +92,5 @@ public sealed class AdminAccountsController(AdminAccountDbContext db, IPasswordH
         return RedirectToAction(nameof(Index));
     }
 
-    public sealed record AccountRow(int Id, string Username, string Role, string JobTitle, bool Enabled, int Permissions);
+    public sealed record AccountRow(int Id, string Username, string Role, string JobTitle, bool Enabled, int Permissions, bool UsesGoogle);
 }

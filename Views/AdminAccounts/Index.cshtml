@@ -38,13 +38,15 @@
                 <div><label for="new-password">Mật khẩu (6–128 ký tự)</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required /></div>
                 <div><label for="new-role">Vai trò</label>
                     <select id="new-role" name="role">
+                        <option value="@AdminAccount.User">Người dùng</option>
                         <option value="@AdminAccount.Editor">Biên tập viên (Nhân viên)</option>
                         <option value="@AdminAccount.Administrator">Admin</option>
                     </select>
                 </div>
                 <div><label for="new-jobtitle">Chức vụ</label><input id="new-jobtitle" name="jobTitle" maxlength="100" placeholder="VD: Kỹ sư Robotics, Trợ lý nghiên cứu..." /></div>
             </div>
-            <partial name="_ContentPermissions" model="@(ValueTuple.Create("new", 0))" />
+            <p>Người dùng có thể gửi bài để Admin duyệt. Mức quyền Bài viết quyết định họ có thể mở danh sách quản lý hay không.</p>
+            <partial name="_ContentPermissions" model="@(ValueTuple.Create("new", 0, false))" />
             <div class="editor-actions"><button class="button primary" type="submit">Tạo tài khoản</button></div>
         </form>
     </section>
@@ -61,14 +63,18 @@
             {
                 <form asp-action="Update" method="post" class="filters" aria-label="Cập nhật @account.Username">
                     <input type="hidden" name="id" value="@account.Id" />
-                    <div><strong>@account.Username</strong></div>
+                    <div><strong>@account.Username</strong>@(account.UsesGoogle ? " · Google" : "")</div>
                     <div><label for="job-@account.Id">Chức vụ</label>
                         <input id="job-@account.Id" name="jobTitle" value="@account.JobTitle" maxlength="100" placeholder="Chức vụ..." />
                     </div>
                     <div><label for="role-@account.Id">Vai trò</label>
                         <select id="role-@account.Id" name="role">
-                            <option value="@AdminAccount.Editor" selected="@(account.Role == AdminAccount.Editor)">Biên tập viên (Nhân viên)</option>
-                            <option value="@AdminAccount.Administrator" selected="@(account.Role == AdminAccount.Administrator)">Admin</option>
+                            <option value="@AdminAccount.User" selected="@(account.Role == AdminAccount.User)">Người dùng</option>
+                            @if (!account.UsesGoogle)
+                            {
+                                <option value="@AdminAccount.Editor" selected="@(account.Role == AdminAccount.Editor)">Biên tập viên (Nhân viên)</option>
+                                <option value="@AdminAccount.Administrator" selected="@(account.Role == AdminAccount.Administrator)">Admin</option>
+                            }
                         </select>
                     </div>
                     <div><label for="enabled-@account.Id">Trạng thái</label>
@@ -77,7 +83,7 @@
                             <option value="false" selected="@(!account.Enabled)">Đã khóa</option>
                         </select>
                     </div>
-                    <partial name="_ContentPermissions" model="@(ValueTuple.Create($"account-{account.Id}", account.Permissions))" />
+                    <partial name="_ContentPermissions" model="@(ValueTuple.Create($"account-{account.Id}", account.Permissions, account.Role == AdminAccount.User))" />
                     <button class="button" type="submit">Lưu quyền</button>
                 </form>
             }

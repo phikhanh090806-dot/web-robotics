@@ -1,6 +1,7 @@
 @using web_robotics.Data
 @model AdminIndexModel
 @{
+    var communitySubmission = Model.Editor is KnowledgeArticle && User.IsInRole(AdminAccount.User);
     var (id, label, action, fields) = Model.Editor switch
     {
         ProjectItem p => (p.Id, "dự án", "SaveProject", new AdminField[] {
@@ -27,7 +28,7 @@
             new("ReadTimeMinutes", "Thời gian đọc (phút)", a.ReadTimeMinutes, "number"),
             new("tagsText", "Từ khóa (phân cách bằng dấu phẩy)", string.Join(", ", a.Tags)),
             new("Summary", "Tóm tắt", a.Summary, "textarea"),
-            new("ContentMarkdown", "Nội dung Markdown", a.ContentMarkdown, "long")
+            new("ContentMarkdown", "Nội dung bài viết", a.ContentMarkdown, "long")
         }),
         ResearchPublication p => (p.Id, "công bố", "SavePublication", new AdminField[] {
             new("Title", "Tiêu đề", p.Title, "required"),
@@ -56,6 +57,10 @@
 }
 <section class="admin-panel editor @(hasPreview ? "article-editor" : null)" aria-labelledby="editor-title">
     <h2 id="editor-title">@(id == 0 ? $"Thêm {label}" : $"Chỉnh sửa {label}")</h2>
+    @if (communitySubmission)
+    {
+        <p class="notice">Admin sẽ xem bài trước khi xuất bản lên cộng đồng.</p>
+    }
     @if (hasPreview)
     {
         <div class="review-modes" role="group" aria-label="Chế độ biên tập" data-review-modes hidden>
@@ -209,11 +214,27 @@
     }
     </div>
         <div class="editor-actions">
-            <button class="button primary" form="content-editor" type="submit">@(Model.Editor is ProjectItem ? "Lưu bản nháp" : $"Lưu {label}")</button>
+            <button class="button primary" form="content-editor" type="submit">@(Model.Editor switch
+            {
+                ProjectItem => "Lưu bản nháp",
+                KnowledgeArticle { Id: 0 } => communitySubmission ? "Gửi bài duyệt" : "Đăng bài viết",
+                _ => $"Lưu {label}"
+            })</button>
             @if (Model.Editor is ProjectItem && Model.DraftRevision > 0 && User.Allows("projects", ContentAccess.Manage))
             {
                 <button class="button" form="content-editor" type="submit" name="publish" value="true">Duyệt và xuất bản</button>
             }
-            <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page">Hủy</a>
+            @if (Model.Editor is ProjectItem && Model.DraftRevision > 0)
+            {
+                <a class="button" asp-action="ProjectReviews" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page">Về danh sách chờ duyệt</a>
+            }
+            else if (communitySubmission)
+            {
+                <a class="button" asp-controller="Account" asp-action="UserHome">Hủy</a>
+            }
+            else
+            {
+                <a class="button" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page">Hủy</a>
+            }
         </div>
 </section>

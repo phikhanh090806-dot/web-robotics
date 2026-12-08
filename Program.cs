@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OAuth.Claims;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
@@ -16,6 +17,7 @@ namespace web_robotics
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSingleton<Services.ReviewListUpdates>();
             var adminDatabase = Path.GetFullPath(
                 builder.Configuration["AdminAuth:DatabasePath"] ?? "App_Data/admin-accounts.db",
                 builder.Environment.ContentRootPath);
@@ -45,7 +47,7 @@ namespace web_robotics
             builder.Services.AddSingleton<Services.SiteSettingsService>();
             builder.Services.AddScoped<Services.RoboticsDataService>();
             builder.Services.AddScoped<Services.RoboticsAssistantService>();
-            builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
                 {
                     options.LoginPath = "/quan-tri-noi-bo/dang-nhap";
@@ -66,6 +68,25 @@ namespace web_robotics
                         }
                     };
                 });
+            var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+            var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+            if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+            {
+                authentication.AddGoogle(options =>
+                {
+                    options.ClientId = googleClientId;
+                    options.ClientSecret = googleClientSecret;
+                    options.CallbackPath = "/quan-tri-noi-bo/signin-google";
+                    options.ClaimActions.MapJsonKey("google:email_verified", "email_verified");
+                    options.Events.OnTicketReceived = Services.GoogleAccountSignIn.CompleteAsync;
+                    options.Events.OnRemoteFailure = context =>
+                    {
+                        context.Response.Redirect("/quan-tri-noi-bo/dang-nhap?googleError=true");
+                        context.HandleResponse();
+                        return Task.CompletedTask;
+                    };
+                });
+            }
             builder.Services.AddAuthorization();
 
             var app = builder.Build();

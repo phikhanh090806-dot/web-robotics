@@ -1,20 +1,26 @@
 ﻿@using web_robotics.Data
-@model ValueTuple<string, int>
+@model ValueTuple<string, int, bool>
 @{
-    var (prefix, permissions) = Model;
+    var (prefix, permissions, userOnly) = Model;
     var options = new[]
     {
         (ContentAccess.None, "Không truy cập"),
         (ContentAccess.Read, "Chỉ xem"),
+        (ContentAccess.PublishArticles, "Xem và đăng bài mới"),
         (ContentAccess.Edit, "Xem, thêm và sửa"),
         (ContentAccess.Manage, "Xem, thêm, sửa và xóa")
     };
 }
 <fieldset class="account-permissions">
-    <legend>Quyền của Biên tập viên</legend>
+    <legend>Quyền nội dung</legend>
     <div class="editor-grid">
         @foreach (var (key, label) in AdminAccess.Modules)
         {
+            if (userOnly && key != "articles")
+            {
+                <input type="hidden" name="access[@key]" value="@ContentAccess.None" />
+                continue;
+            }
             var id = $"{prefix}-{key}";
             var selected = AdminAccess.Level(permissions, key);
             <div>
@@ -22,7 +28,14 @@
                 <select id="@id" name="access[@key]">
                     @foreach (var (value, text) in options)
                     {
-                        <option value="@value" selected="@(value == selected)">@(key == "projects" && value == ContentAccess.Manage ? "Xem, thêm, sửa, duyệt xuất bản và xóa" : text)</option>
+                        if ((key != "articles" && value == ContentAccess.PublishArticles) ||
+                            (userOnly && value is ContentAccess.Edit or ContentAccess.Manage)) continue;
+                        <option value="@value" selected="@(value == selected)">@(userOnly ? value switch
+                        {
+                            ContentAccess.None => "Không xem danh sách quản lý",
+                            ContentAccess.PublishArticles => "Xem danh sách và gửi bài duyệt",
+                            _ => text
+                        } : key == "projects" && value == ContentAccess.Manage ? "Xem, thêm, sửa, duyệt xuất bản và xóa" : text)</option>
                     }
                 </select>
             </div>

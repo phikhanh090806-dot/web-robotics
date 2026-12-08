@@ -1,24 +1,29 @@
 @model List<web_robotics.Models.KnowledgeArticle>
+@inject IConfiguration Configuration
 @{
-    ViewData["Title"] = "Nền Tảng Kiến Thức Chuyên Sâu Về Robot";
+    ViewData["Title"] = "Cộng đồng Robotics và AI";
+    var accountPortal = (Configuration["AdminPortal:Url"]
+        ?? $"http://localhost:{Configuration.GetValue("AdminPortal:Port", 5192)}").TrimEnd('/');
 }
 
 <div class="container py-5">
     <!-- Header -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom border-secondary">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4 pb-3 border-bottom border-secondary">
         <div>
-            <span class="badge bg-cyan-subtle text-cyan border border-info-subtle px-3 py-1 rounded-pill mb-2">Kho Tri Thức Robotics</span>
-            <h1 class="display-6 fw-bold text-light mb-1">Cơ Sở Tri Thức Kỹ Thuật Robot Mở</h1>
-            <p class="text-secondary fs-sm mb-0">Hỗ trợ tra cứu lý thuyết điều khiển, ROS 2, thuật toán SLAM, Động học Robot, Thị giác máy tính và Phần cứng FOC</p>
+            <h1 class="display-6 fw-bold text-light mb-2">Cộng đồng Robotics và AI</h1>
+            <p class="text-secondary mb-0">Khám phá bài viết về robot và AI, chia sẻ hướng dẫn thực hành hoặc những gì bạn học được từ dự án của mình.</p>
         </div>
-        @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
-        {
-            <div class="mt-3 mt-md-0">
-                <button class="btn btn-cyan rounded-pill px-3 shadow" data-bs-toggle="modal" data-bs-target="#aiAssistantModal">
-                    <i class="bi bi-robot me-1"></i> Hỏi AI Kiến Thức Nhanh
+        <div class="d-flex flex-wrap gap-2 flex-lg-shrink-0">
+            <a class="btn btn-cyan rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" href="@(accountPortal + Url.Action("ShareKnowledge", "Account"))">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i> Chia sẻ kiến thức
+            </a>
+            @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))
+            {
+                <button class="btn btn-outline-secondary rounded-pill px-3 py-2" data-bs-toggle="modal" data-bs-target="#aiAssistantModal">
+                    <i class="bi bi-robot me-1" aria-hidden="true"></i> Hỏi AI Kiến Thức Nhanh
                 </button>
-            </div>
-        }
+            }
+        </div>
     </div>
 
     <!-- Quick Knowledge Topics Pills -->

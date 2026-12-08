@@ -48,6 +48,13 @@ namespace web_robotics.Models
         public string Category { get; set; } = string.Empty;
     }
 
+    public enum ArticleReviewStatus
+    {
+        Published,
+        Pending,
+        Rejected
+    }
+
     public class KnowledgeArticle
     {
         public int Id { get; set; }
@@ -61,6 +68,8 @@ namespace web_robotics.Models
         public string Summary { get; set; } = string.Empty;
         public string ContentMarkdown { get; set; } = string.Empty;
         public List<string> Tags { get; set; } = new();
+        public ArticleReviewStatus ReviewStatus { get; set; }
+        public int? SubmittedById { get; set; }
     }
 
     public class LabDocGuide

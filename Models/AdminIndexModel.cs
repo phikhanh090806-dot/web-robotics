@@ -27,6 +27,9 @@ public class AdminIndexModel
 }
 
 public record ProjectReviewRow(Guid Id, string Title, bool HasPublishedVersion, int Revision);
-public record ProjectReviewList(IReadOnlyList<ProjectReviewRow> Rows, int Page, int Pages);
+public record ProjectReviewList(IReadOnlyList<ProjectReviewRow> Rows, int Page, int Pages, int Count, string Query, string Category);
+
+public record ArticleReviewRow(int Id, string Title, string Author, string Category, string Slug, ArticleReviewStatus Status);
+public record ArticleReviewList(IReadOnlyList<ArticleReviewRow> Rows, int Page, int Pages, int Total);
 
 public record AdminField(string Name, string Label, object? Value, string Kind = "text", string[]? Options = null, bool Required = false);

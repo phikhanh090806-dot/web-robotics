@@ -1,0 +1,44 @@
+@model ProjectReviewList
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="empty-state">
+        @if (Model.Query.Length > 0 || Model.Category.Length > 0)
+        {
+            <h2>Không tìm thấy bản nháp phù hợp</h2>
+            <p>Hãy thử từ khóa khác hoặc xóa bộ lọc.</p>
+        }
+        else
+        {
+            <h2>Chưa có bản nháp chờ duyệt</h2>
+            <p>Bản nháp sẽ xuất hiện ở đây sau khi lưu dự án.</p>
+        }
+    </div>
+}
+else
+{
+    <p class="review-count">@Model.Count bản nháp</p>
+    <table class="content-table review-table" role="table">
+        <thead><tr><th scope="col">Dự án</th><th scope="col">Phiên bản</th><th scope="col" class="actions-column">Thao tác</th></tr></thead>
+        <tbody>
+            @foreach (var draft in Model.Rows)
+            {
+                <tr>
+                    <td><strong>@draft.Title</strong><small>@(draft.HasPublishedVersion ? "Bản sửa của dự án đã đăng" : "Dự án mới")</small></td>
+                    <td>Bản nháp @draft.Revision</td>
+                    <td class="review-action"><a class="button action-edit" asp-action="ReviewProject" asp-route-id="@draft.Id" asp-route-q="@Model.Query" asp-route-category="@Model.Category" asp-route-page="@Model.Page" aria-label="Mở bản duyệt của @draft.Title">Mở bản duyệt</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (Model.Pages > 1)
+    {
+        <nav class="pagination" aria-label="Phân trang">
+            <span>Trang @Model.Page / @Model.Pages</span>
+            <div>
+                @if (Model.Page > 1) { <a class="button" asp-action="ProjectReviews" asp-route-page="@(Model.Page - 1)" asp-route-q="@Model.Query" asp-route-category="@Model.Category">← Trước</a> }
+                @if (Model.Page < Model.Pages) { <a class="button" asp-action="ProjectReviews" asp-route-page="@(Model.Page + 1)" asp-route-q="@Model.Query" asp-route-category="@Model.Category">Sau →</a> }
+            </div>
+        </nav>
+    }
+}

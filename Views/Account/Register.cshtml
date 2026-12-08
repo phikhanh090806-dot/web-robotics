@@ -1,0 +1,42 @@
+@inject Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider Schemes
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<main class="auth-page">
+    <section class="admin-panel auth-panel" aria-labelledby="register-title">
+        <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="40" height="40" alt="" /> RoboLab</div>
+        <h1 id="register-title">Đăng ký tài khoản</h1>
+        @if (ViewBag.Error is string error)
+        {
+            <p class="notice error" role="alert">@error</p>
+        }
+        <form asp-action="Register" method="post">
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <div>
+                <label for="register-username">Tên đăng nhập</label>
+                <input id="register-username" name="username" value="@ViewBag.Username" autocomplete="username"
+                       minlength="3" maxlength="80" required aria-describedby="register-username-help" />
+                <small id="register-username-help">Chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.</small>
+            </div>
+            <div>
+                <label for="register-password">Mật khẩu (12–128 ký tự)</label>
+                <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required />
+            </div>
+            <div>
+                <label for="register-confirm">Xác nhận mật khẩu</label>
+                <input id="register-confirm" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required />
+            </div>
+            <button class="button primary" type="submit">Tạo tài khoản</button>
+        </form>
+        @if (await Schemes.GetSchemeAsync("Google") != null)
+        {
+            <form asp-action="GoogleLogin" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <button class="button" type="submit">Đăng ký bằng Google</button>
+            </form>
+        }
+        <a class="button quiet" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl">Quay lại đăng nhập</a>
+    </section>
+</main>

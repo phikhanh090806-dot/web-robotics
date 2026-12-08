@@ -57,9 +57,15 @@ namespace web_robotics.Migrations
                     b.Property<int>("ReadTimeMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("ReviewStatus")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("SubmittedById")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Summary")
                         .IsRequired()
@@ -79,6 +85,10 @@ namespace web_robotics.Migrations
 
                     b.HasIndex("Slug")
                         .IsUnique();
+
+                    b.HasIndex("ReviewStatus", "Id");
+
+                    b.HasIndex("SubmittedById", "Id");
 
                     b.ToTable("Articles");
                 });

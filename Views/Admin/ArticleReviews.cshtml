@@ -1,0 +1,30 @@
+@model ArticleReviewList
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Bài viết chờ duyệt";
+}
+<main class="admin-main">
+    <header class="admin-header review-list-header">
+        <div>
+            <a asp-action="Index" asp-route-tab="articles">← Quản lý bài viết</a>
+            <h1>Bài viết chờ duyệt</h1>
+        </div>
+    </header>
+    @if (TempData["Success"] is string success)
+    {
+        <p class="notice success" role="status">@success</p>
+    }
+    @if (TempData["Error"] is string error)
+    {
+        <p class="notice error" role="alert">@error</p>
+    }
+    <section class="admin-panel" aria-label="Danh sách bài viết chờ duyệt">
+        <div data-review-list data-review-updates="@Url.Action("ArticleReviewUpdates")">
+            <partial name="_ArticleReviewRows" model="Model" />
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script src="~/js/review-updates.js" asp-append-version="true" defer></script>
+}

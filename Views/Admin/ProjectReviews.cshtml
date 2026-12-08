@@ -4,7 +4,7 @@
     ViewData["Title"] = "Dự án chờ duyệt";
 }
 <main class="admin-main">
-    <header class="admin-header">
+    <header class="admin-header review-list-header">
         <div><a asp-action="Index" asp-route-tab="projects">← Quản lý dự án</a><h1>Dự án chờ duyệt</h1></div>
         <div class="admin-header-actions">
             <a class="button primary" asp-action="Index" asp-route-tab="projects" asp-route-edit="0">Thêm dự án</a>
@@ -16,35 +16,29 @@
         <p class="notice error" role="alert">@error</p>
     }
     <section class="admin-panel" aria-label="Danh sách bản nháp">
-        @if (Model.Rows.Count == 0)
-        {
-            <div class="empty-state"><h2>Chưa có bản nháp chờ duyệt</h2><p>Bản nháp sẽ xuất hiện ở đây sau khi lưu dự án.</p></div>
-        }
-        else
-        {
-            <table class="content-table">
-                <thead><tr><th scope="col">Dự án</th><th scope="col">Phiên bản</th><th scope="col">Thao tác</th></tr></thead>
-                <tbody>
-                    @foreach (var draft in Model.Rows)
-                    {
-                        <tr>
-                            <td><strong>@draft.Title</strong><small>@(draft.HasPublishedVersion ? "Bản sửa của dự án đã đăng" : "Dự án mới")</small></td>
-                            <td>Bản nháp @draft.Revision</td>
-                            <td><a class="button action-edit" asp-action="ReviewProject" asp-route-id="@draft.Id" aria-label="Xem và chỉnh sửa @draft.Title">Xem và chỉnh sửa</a></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            @if (Model.Pages > 1)
+        <form class="review-filters" method="get" asp-action="ProjectReviews" role="search" aria-label="Tìm bản nháp">
+            <label for="review-query">Tên dự án
+                <input id="review-query" name="q" type="search" value="@Model.Query" />
+            </label>
+            <label for="review-category">Loại bản nháp
+                <select id="review-category" name="category">
+                    <option value="" selected="@(Model.Category == "")">Tất cả</option>
+                    <option value="new" selected="@(Model.Category == "new")">Dự án mới</option>
+                    <option value="update" selected="@(Model.Category == "update")">Bản cập nhật</option>
+                </select>
+            </label>
+            <button class="button primary" type="submit">Tìm kiếm</button>
+            @if (Model.Query.Length > 0 || Model.Category.Length > 0)
             {
-                <nav class="pagination" aria-label="Phân trang">
-                    <span>Trang @Model.Page / @Model.Pages</span>
-                    <div>
-                        @if (Model.Page > 1) { <a class="button" asp-action="ProjectReviews" asp-route-page="@(Model.Page - 1)">← Trước</a> }
-                        @if (Model.Page < Model.Pages) { <a class="button" asp-action="ProjectReviews" asp-route-page="@(Model.Page + 1)">Sau →</a> }
-                    </div>
-                </nav>
+                <a class="button" asp-action="ProjectReviews">Xóa bộ lọc</a>
             }
-        }
+        </form>
+        <div data-review-list data-review-updates="@Url.Action("ProjectReviewUpdates")">
+            <partial name="_ProjectReviewRows" model="Model" />
+        </div>
     </section>
 </main>
+
+@section Scripts {
+    <script src="~/js/review-updates.js" asp-append-version="true" defer></script>
+}

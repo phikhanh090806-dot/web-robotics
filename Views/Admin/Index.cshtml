@@ -11,8 +11,13 @@
     };
     var current = sections.Single(section => section.Key == Model.Tab);
     var canEdit = User.Allows(Model.Tab, ContentAccess.Edit);
+    var canCreate = Model.Tab == "articles" ? User.CanWriteArticle() : canEdit;
     var canDelete = User.Allows(Model.Tab, ContentAccess.Manage);
-    var listUrl = Url.Action("Index", new { tab = Model.Tab, q = Model.Query, category = Model.Category, page = Model.Page });
+    var communityUser = User.IsInRole(AdminAccount.User);
+    var listUrl = Model.DraftRevision > 0
+        ? Url.Action("ProjectReviews", new { q = Model.Query, category = Model.Category, page = Model.Page })
+        : communityUser ? Url.Action("UserHome", "Account")
+            : Url.Action("Index", new { tab = Model.Tab, q = Model.Query, category = Model.Category, page = Model.Page });
     ViewData["Title"] = current.Label;
     var publicSite = Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
     var hasFilter = Model.Query.Length > 0 || Model.Category.Length > 0;
@@ -25,9 +30,13 @@
     <aside class="admin-sidebar">
         <a class="admin-brand" asp-action="Index">
             <img src="~/images/robolab-rl-admin.png" asp-append-version="true" width="150" height="34" alt="RoboLab" />
-            <small>Quản trị nội dung</small>
+            <small>@(communityUser ? "Cộng đồng Robotics và AI" : "Quản trị nội dung")</small>
         </a>
         <nav aria-label="Quản lý nội dung">
+            @if (communityUser)
+            {
+                <a asp-controller="Account" asp-action="UserHome">Tài khoản của tôi</a>
+            }
             @foreach (var entry in sections.Where(section => User.Allows(section.Key, ContentAccess.Read)))
             {
                 <a asp-action="Index" asp-route-tab="@entry.Key" aria-current="@(entry.Key == Model.Tab ? "page" : null)">
@@ -36,10 +45,14 @@
             }
             @if (User.IsInRole(web_robotics.Data.AdminAccount.Administrator))
             {
+                <a asp-action="ArticleReviews">Bài viết chờ duyệt</a>
                 <a asp-controller="AdminAccounts" asp-action="Index"><span class="nav-icon" aria-hidden="true">◎</span>Tài khoản</a>
                 <a asp-controller="AdminSite" asp-action="Index"><span class="nav-icon" aria-hidden="true">◐</span>Giao diện web</a>
             }
-            <a asp-controller="Account" asp-action="ChangePassword"><span class="nav-icon" aria-hidden="true">🔑</span>Đổi mật khẩu</a>
+            @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
+            {
+                <a asp-controller="Account" asp-action="ChangePassword"><span class="nav-icon" aria-hidden="true">🔑</span>Đổi mật khẩu</a>
+            }
         </nav>
         <div class="admin-signout">
             <a class="public-link" href="@publicSite" target="_blank" rel="noopener">Xem trang chủ <span aria-hidden="true">↗</span></a>
@@ -50,13 +63,20 @@
     </aside>
     <main id="admin-main" class="admin-main" tabindex="-1">
         <header class="admin-header">
-            <div><p class="admin-context">Quản trị / Nội dung</p><h1>@current.Label</h1></div>
+            <div>
+                <p class="admin-context">@(communityUser ? "Cộng đồng Robotics và AI" : "Quản trị / Nội dung")</p>
+                <h1>@(communityUser && Model.Editor != null ? "Chia sẻ kiến thức" : current.Label)</h1>
+            </div>
             <div class="admin-header-actions">
                 @if (Model.Tab == "projects" && canEdit)
                 {
                     <a class="button" asp-action="ProjectReviews">Dự án chờ duyệt</a>
                 }
-                @if (Model.Editor == null && canEdit)
+                @if (Model.Tab == "articles" && Model.Editor == null && User.IsInRole(AdminAccount.Administrator))
+                {
+                    <a class="button" asp-action="ArticleReviews">Bài viết chờ duyệt</a>
+                }
+                @if (Model.Editor == null && canCreate)
                 {
                     <a class="button primary" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-q="@Model.Query"
                        asp-route-category="@Model.Category" asp-route-page="@Model.Page" asp-route-edit="0">
@@ -122,7 +142,7 @@
                 {
                     <div class="empty-state">
                         <h3>@(hasFilter ? "Không tìm thấy kết quả" : $"Chưa có {current.Singular}")</h3>
-                        <p>@(hasFilter ? "Thử đổi từ khóa hoặc danh mục." : canEdit ? $"Dùng nút Thêm {current.Singular} để tạo mục đầu tiên." : "Nội dung mới sẽ xuất hiện ở đây.")</p>
+                        <p>@(hasFilter ? "Thử đổi từ khóa hoặc danh mục." : canCreate ? $"Dùng nút Thêm {current.Singular} để tạo mục đầu tiên." : "Nội dung mới sẽ xuất hiện ở đây.")</p>
                     </div>
                 }
                 else

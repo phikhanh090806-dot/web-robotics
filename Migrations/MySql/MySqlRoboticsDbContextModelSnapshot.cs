@@ -60,10 +60,16 @@ namespace web_robotics.Migrations.MySql
                     b.Property<int>("ReadTimeMinutes")
                         .HasColumnType("int");
 
+                    b.Property<int>("ReviewStatus")
+                        .HasColumnType("int");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(191)
                         .HasColumnType("varchar(191)");
+
+                    b.Property<int?>("SubmittedById")
+                        .HasColumnType("int");
 
                     b.Property<string>("Summary")
                         .IsRequired()
@@ -83,6 +89,10 @@ namespace web_robotics.Migrations.MySql
 
                     b.HasIndex("Slug")
                         .IsUnique();
+
+                    b.HasIndex("ReviewStatus", "Id");
+
+                    b.HasIndex("SubmittedById", "Id");
 
                     b.ToTable("Articles");
                 });

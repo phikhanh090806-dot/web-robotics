@@ -10,8 +10,18 @@
     <section class="admin-panel auth-panel" aria-labelledby="denied-title">
         <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="40" height="40" alt="" /> RoboLab</div>
         <h1 id="denied-title">Không có quyền truy cập</h1>
-        <p>Hãy đăng nhập bằng tài khoản quản trị để tiếp tục.</p>
-        <a class="button primary" asp-action="Login">Đăng nhập</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <p>Tài khoản @User.Identity.Name chưa có quyền truy cập nội dung này. Liên hệ Admin để được cấp quyền.</p>
+            <form asp-action="Logout" method="post">
+                <button class="button" type="submit">Đăng xuất</button>
+            </form>
+        }
+        else
+        {
+            <p>Hãy đăng nhập bằng tài khoản quản trị để tiếp tục.</p>
+            <a class="button primary" asp-action="Login">Đăng nhập</a>
+        }
         <a class="button quiet" href="@publicSite">← Về trang chủ</a>
     </section>
 </main>

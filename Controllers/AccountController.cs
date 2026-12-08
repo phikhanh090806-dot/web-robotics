@@ -1,27 +1,53 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
+using web_robotics.Models;
 
 namespace web_robotics.Controllers;
 
 [Route("quan-tri-noi-bo")]
-public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAccount> hasher) : Controller
+public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAccount> hasher, IConfiguration configuration) : Controller
 {
+    private string PublicHome => configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
+
     [HttpGet("dang-nhap")]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, bool googleError = false)
     {
+        if (User.Identity?.IsAuthenticated == true && Url.IsLocalUrl(returnUrl))
+            return LocalRedirect(returnUrl);
+
+        if (User.IsInRole(AdminAccount.User))
+            return Redirect(PublicHome);
+
         if (User.Identity?.IsAuthenticated == true && (User.IsInRole(AdminAccount.Administrator) || User.IsInRole(AdminAccount.Editor)))
         {
             return RedirectToAction("Index", "Admin");
         }
 
         ViewBag.ReturnUrl = returnUrl;
+        if (googleError) ViewBag.Error = "Không thể đăng nhập bằng Google. Vui lòng thử lại hoặc liên hệ Admin.";
         return View();
+    }
+
+    [HttpPost("dang-nhap-google")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GoogleLogin(string? returnUrl,
+        [FromServices] IAuthenticationSchemeProvider schemes)
+    {
+        if (await schemes.GetSchemeAsync(GoogleDefaults.AuthenticationScheme) == null)
+            return RedirectToAction(nameof(Login), new { googleError = true });
+
+        return Challenge(new AuthenticationProperties
+        {
+            RedirectUri = Url.IsLocalUrl(returnUrl) ? returnUrl : PublicHome
+        }, GoogleDefaults.AuthenticationScheme);
     }
 
     [HttpPost("dang-nhap")]
@@ -31,7 +57,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         var normalizedUsername = AdminAccount.Normalize(username ?? "");
         var account = await db.Accounts.SingleOrDefaultAsync(
             candidate => candidate.NormalizedUsername == normalizedUsername, HttpContext.RequestAborted);
-        if (account is { Enabled: true } && password is { Length: <= 128 })
+        if (account is { Enabled: true, GoogleSubject: null } && password is { Length: <= 128 })
         {
             var result = hasher.VerifyHashedPassword(account, account.PasswordHash, password);
             if (result == PasswordVerificationResult.Failed)
@@ -43,20 +69,9 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
                 await db.SaveChangesAsync(HttpContext.RequestAborted);
             }
 
-            var claims = new List<Claim>
-            {
-                new(ClaimTypes.NameIdentifier, account.Id.ToString()),
-                new(ClaimTypes.Name, account.Username),
-                new(ClaimTypes.Role, account.Role),
-                new(AdminAccess.Claim, account.ContentPermissions.ToString())
-            };
-
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
-
             await HttpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
-                principal,
+                AdminAccess.CreatePrincipal(account),
                 new AuthenticationProperties { IsPersistent = true });
 
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
@@ -64,7 +79,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
                 return Redirect(returnUrl);
             }
 
-            return RedirectToAction("Index", "Admin");
+            return account.Role == AdminAccount.User ? Redirect(PublicHome) : RedirectToAction("Index", "Admin");
         }
 
         return LoginFailed(returnUrl);
@@ -72,9 +87,92 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
 
     private IActionResult LoginFailed(string? returnUrl)
     {
-        ViewBag.Error = "Tên đăng nhập hoặc mật khẩu quản trị chưa đúng.";
+        ViewBag.Error = "Tên đăng nhập hoặc mật khẩu chưa đúng.";
         ViewBag.ReturnUrl = returnUrl;
         return View(nameof(Login));
+    }
+
+    [HttpGet("dang-ky")]
+    public IActionResult Register(string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect(PublicHome);
+
+        ViewBag.ReturnUrl = returnUrl;
+        return View();
+    }
+
+    [HttpPost("dang-ky")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(string? username, string? password, string? confirmPassword, string? returnUrl)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect(PublicHome);
+
+        username = username?.Trim();
+        ViewBag.Username = username;
+        ViewBag.ReturnUrl = returnUrl;
+        if (username is not { Length: >= 3 and <= 80 } ||
+            !username.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
+        {
+            ViewBag.Error = "Tên đăng nhập phải có 3–80 ký tự, gồm chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.";
+            return View();
+        }
+        if (password is not { Length: >= 12 and <= 128 } || password != confirmPassword)
+        {
+            ViewBag.Error = "Mật khẩu phải có 12–128 ký tự và khớp với ô xác nhận.";
+            return View();
+        }
+
+        var account = new AdminAccount
+        {
+            Username = username,
+            NormalizedUsername = AdminAccount.Normalize(username),
+            Role = AdminAccount.User,
+            ContentPermissions = 0
+        };
+        account.PasswordHash = hasher.HashPassword(account, password);
+        db.Accounts.Add(account);
+        try
+        {
+            await db.SaveChangesAsync(HttpContext.RequestAborted);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
+        {
+            ViewBag.Error = "Tên đăng nhập đã được sử dụng.";
+            return View();
+        }
+
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AdminAccess.CreatePrincipal(account));
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect(PublicHome);
+    }
+
+    [Authorize(Roles = AdminAccount.ContentRoles)]
+    [HttpGet("chia-se-kien-thuc")]
+    public IActionResult ShareKnowledge()
+    {
+        if (User.CanWriteArticle())
+            return RedirectToAction("Index", "Admin", new { tab = "articles", edit = 0 });
+
+        return User.IsInRole(AdminAccount.User)
+            ? RedirectToAction(nameof(UserHome))
+            : Forbid();
+    }
+
+    [Authorize(Roles = AdminAccount.ContentRoles)]
+    [HttpGet("nguoi-dung")]
+    public async Task<IActionResult> UserHome([FromServices] RoboticsDbContext content)
+    {
+        if (!User.IsInRole(AdminAccount.User))
+            return RedirectToAction("Index", "Admin");
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Forbid();
+
+        var articles = await content.Articles.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.SubmittedById == userId).OrderByDescending(x => x.Id).Take(AdminIndexModel.PageSize)
+            .Select(x => new ArticleReviewRow(x.Id, x.Title, x.Author, x.Category, x.Slug, x.ReviewStatus))
+            .ToListAsync(HttpContext.RequestAborted);
+        return View(articles);
     }
 
     [HttpPost("dang-xuat")]
@@ -95,6 +193,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     [HttpGet("doi-mat-khau")]
     public IActionResult ChangePassword()
     {
+        if (User.HasClaim(AdminAccess.LoginProviderClaim, "google")) return Forbid();
         return View();
     }
 
@@ -122,7 +221,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
 
         var cancellation = HttpContext.RequestAborted;
         var account = await db.Accounts.SingleOrDefaultAsync(x => x.Id == accountId, cancellation);
-        if (account is not { Enabled: true })
+        if (account is not { Enabled: true, GoogleSubject: null })
         {
             return RedirectToAction(nameof(Login));
         }

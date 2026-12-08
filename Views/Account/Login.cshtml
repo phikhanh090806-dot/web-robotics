@@ -1,4 +1,5 @@
 @inject IConfiguration Configuration
+@inject Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider Schemes
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Đăng nhập";
@@ -8,7 +9,7 @@
 <main class="auth-page">
     <section class="admin-panel auth-panel" aria-labelledby="login-title">
         <div class="auth-brand"><img src="~/images/robolab-favicon.png" asp-append-version="true" width="40" height="40" alt="" /> RoboLab</div>
-        <h1 id="login-title">Đăng nhập quản trị</h1>
+        <h1 id="login-title">Đăng nhập RoboLab</h1>
         @if (ViewBag.Error is string error)
         {
             <p class="notice error" role="alert">@error</p>
@@ -25,6 +26,16 @@
             </div>
             <button type="submit" class="button primary">Đăng nhập</button>
         </form>
-        <a class="button quiet" href="@publicSite">← Về trang chủ</a>
+        @if (await Schemes.GetSchemeAsync("Google") != null)
+        {
+            <form asp-action="GoogleLogin" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+                <button class="button" type="submit">Đăng nhập bằng Google</button>
+            </form>
+        }
+        <div class="auth-links">
+            <a class="button" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Đăng ký tài khoản</a>
+            <a class="button quiet" href="@publicSite">← Về trang chủ</a>
+        </div>
     </section>
 </main>

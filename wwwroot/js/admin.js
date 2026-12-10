@@ -84,9 +84,11 @@ if (editor) {
     const bodyFieldName = reviewPanel?.dataset.bodyField;
     const bodyField = bodyFieldName ? editor.elements.namedItem(bodyFieldName) : null;
     const coverField = editor.elements.namedItem('ImageUrl');
+    const coverCaption = editor.elements.namedItem('ImageCaption');
+    const coverContent = editor.elements.namedItem('ImageContent');
     const coverWrap = reviewPanel?.querySelector('[data-review-cover-wrap]');
     const coverImage = reviewPanel?.querySelector('[data-review-cover-img]');
-    const imgLinePattern = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
+    const imgLinePattern = /^!\[(.*)\]\(([^)\s]+)\)$/;
 
     function parseBlocks(text) {
         const lines = (text || '').replace(/\r\n/g, '\n').split('\n');
@@ -98,32 +100,43 @@ if (editor) {
                 textBuf = [];
             }
         };
-        lines.forEach(line => {
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
             const m = line.trim().match(imgLinePattern);
             if (m) {
                 flushText();
-                blocks.push({ type: 'image', alt: m[1], url: m[2] });
+                const content = [];
+                while (coverContent && lines[i + 1]?.startsWith('> ')) {
+                    content.push(lines[++i].slice(2));
+                }
+                blocks.push({ type: 'image', alt: m[1], url: m[2], content: content.join('\n') });
             } else {
                 textBuf.push(line);
             }
-        });
+        }
         flushText();
         return blocks;
     }
 
     function serializeBlocks(blocks) {
-        return blocks.map(b => b.type === 'image' ? `![${b.alt}](${b.url})` : b.value).join('\n');
+        return blocks.map(block => {
+            if (block.type === 'text') return block.value;
+            const image = `![${block.alt}](${block.url})`;
+            return block.content ? image + '\n> ' + block.content.replaceAll('\n', '\n> ') : image;
+        }).join('\n');
     }
 
     function promoteImage(url, bodyIndex) {
         const blocks = parseBlocks(bodyField.value);
         const index = bodyIndex ?? blocks.findIndex(block => block.type === 'image' && block.url === url);
         const previous = coverField.value.trim();
+        const nextCaption = index >= 0 ? blocks[index].alt : previous === url ? coverCaption.value : '';
+        const nextContent = index >= 0 ? blocks[index].content : previous === url ? coverContent.value : '';
         if (index >= 0) {
             const previousIsImage = /^(?:https?:\/\/|\/(?!\/))[^\s)]+$/i.test(previous)
                 && !/\.(?:pdf|docx)(?:[?#]|$)/i.test(previous);
             if (previousIsImage && previous !== url) {
-                blocks[index] = { type: 'image', url: previous, alt: 'Ảnh minh họa' };
+                blocks[index] = { type: 'image', url: previous, alt: coverCaption.value, content: coverContent.value };
             } else {
                 blocks.splice(index, 1);
             }
@@ -134,6 +147,9 @@ if (editor) {
         if (pendingFile) pendingFile.value = '';
         coverField.value = url;
         coverField.dispatchEvent(new Event('change', { bubbles: true }));
+        coverCaption.value = nextCaption;
+        coverContent.value = nextContent;
+        coverCaption.dispatchEvent(new Event('input', { bubbles: true }));
         renderReviewBlocks();
     }
 
@@ -320,19 +336,46 @@ if (editor) {
                 img.addEventListener('pointerdown', event => startImageDrag(event, index, card));
                 card.appendChild(img);
 
+                const description = document.createElement('p');
+                description.className = 'review-cover-caption';
+                description.textContent = block.alt;
+                description.hidden = !block.alt.trim();
+                card.appendChild(description);
+
                 const bar = document.createElement('div');
                 bar.className = 'review-image-bar';
 
                 const caption = document.createElement('input');
                 caption.type = 'text';
                 caption.value = block.alt;
-                caption.placeholder = reviewLabel('Chú thích ảnh');
-                caption.setAttribute('aria-label', caption.placeholder);
+                caption.id = 'review-block-caption-' + index;
+                caption.placeholder = reviewLabel('Nhập mô tả ảnh hoặc nguồn ảnh');
+                const label = document.createElement('label');
+                label.htmlFor = caption.id;
+                label.textContent = reviewLabel('Mô tả ảnh / nguồn ảnh');
                 caption.addEventListener('input', () => {
                     blocks[index].alt = caption.value.trim();
+                    description.textContent = caption.value;
+                    description.hidden = !blocks[index].alt;
+                    img.alt = blocks[index].alt || 'Ảnh minh họa';
                     bodyField.value = serializeBlocks(blocks);
                 });
-                bar.appendChild(caption);
+                bar.append(label, caption);
+                if (coverContent) {
+                    const content = document.createElement('textarea');
+                    content.id = 'review-block-content-' + index;
+                    content.rows = 3;
+                    content.placeholder = reviewLabel('Nhập nội dung…');
+                    content.value = block.content;
+                    const contentLabel = document.createElement('label');
+                    contentLabel.htmlFor = content.id;
+                    contentLabel.textContent = reviewLabel('Nhập nội dung');
+                    content.addEventListener('input', () => {
+                        block.content = content.value;
+                        bodyField.value = serializeBlocks(blocks);
+                    });
+                    bar.append(contentLabel, content);
+                }
 
                 const upBtn = document.createElement('button');
                 upBtn.type = 'button';
@@ -424,7 +467,7 @@ if (editor) {
                 tile.remove();
                 const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                 bodyField.value = bodyField.value
-                    .replace(new RegExp(`\\n?!\\[[^\\]]*\\]\\(${escaped}\\)\\n?`, 'g'), '\n')
+                    .replace(new RegExp(`^!\\[.*\\]\\(${escaped}\\)\\r?$`, 'gm'), '')
                     .trim();
                 renderReviewBlocks();
             });
@@ -563,6 +606,7 @@ if (imageEditor) {
         reviewCoverEmpty.hidden = false;
     });
     let objectUrl;
+    let captionSource = source.value.trim();
 
     function refreshPreview() {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -587,6 +631,16 @@ if (imageEditor) {
             .match(/\.(pdf|docx)$/i);
         const mediaSource = objectUrl || ((remote || local) ? url : '');
         const nextSource = attachment ? '' : mediaSource;
+        const currentCaptionSource = nextSource ? selected || url : '';
+        if (currentCaptionSource !== captionSource) {
+            const caption = projectForm.elements.namedItem('ImageCaption');
+            if (caption) {
+                caption.value = '';
+                projectForm.elements.namedItem('ImageContent').value = '';
+                caption.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            captionSource = currentCaptionSource;
+        }
         card.hidden = !attachment;
         if (attachment) {
             card.href = mediaSource;
@@ -669,7 +723,7 @@ if (imageEditor) {
                                 item.remove();
                                 const escaped = u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                                 targetField.value = targetField.value
-                                    .replace(new RegExp(`\\n?!\\[[^\\]]*\\]\\(${escaped}\\)\\n?`, 'g'), '\n')
+                                    .replace(new RegExp(`^!\\[.*\\]\\(${escaped}\\)(?:\\r?\\n> [^\\r\\n]*)*\\r?$`, 'gm'), '')
                                     .trim();
                                 if (source.value.trim() === u) {
                                     source.value = '';
@@ -685,7 +739,7 @@ if (imageEditor) {
                             ins.className = 'button';
                             ins.textContent = '+ Chèn';
                             ins.addEventListener('click', () => {
-                                targetField.value = (targetField.value ? targetField.value + '\n' : '') + `![Ảnh minh họa](${u})`;
+                                targetField.value = (targetField.value ? targetField.value + '\n' : '') + `![](${u})`;
                                 targetField.dispatchEvent(new Event('input', { bubbles: true }));
                             });
                             const cov = document.createElement('button');
@@ -700,7 +754,7 @@ if (imageEditor) {
                             tray.appendChild(item);
                         }
                         if (u !== initialCover) {
-                            targetField.value = (targetField.value ? targetField.value + '\n' : '') + `![Ảnh minh họa](${u})`;
+                            targetField.value = (targetField.value ? targetField.value + '\n' : '') + `![](${u})`;
                         }
                     });
                     targetField.dispatchEvent(new Event('input', { bubbles: true }));

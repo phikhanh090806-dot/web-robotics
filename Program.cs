@@ -15,7 +15,7 @@ namespace web_robotics
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
+            var adminPort = builder.Configuration.GetValue<int?>("AdminPortal:Port") ?? 5192;
             builder.Services.AddControllersWithViews();
             builder.Services.AddSingleton<Services.ReviewListUpdates>();
             var adminDatabase = Path.GetFullPath(
@@ -50,8 +50,9 @@ namespace web_robotics
             var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
                 {
-                    options.LoginPath = "/quan-tri-noi-bo/dang-nhap";
-                    options.AccessDeniedPath = "/quan-tri-noi-bo/tu-choi";
+                    options.CookieManager = new PortalCookieManager();
+                    options.LoginPath = "/tai-khoan/dang-nhap";
+                    options.AccessDeniedPath = "/tai-khoan/tu-choi";
                     options.ExpireTimeSpan = TimeSpan.FromHours(8);
                     options.Events.OnValidatePrincipal = async context =>
                     {
@@ -76,12 +77,12 @@ namespace web_robotics
                 {
                     options.ClientId = googleClientId;
                     options.ClientSecret = googleClientSecret;
-                    options.CallbackPath = "/quan-tri-noi-bo/signin-google";
+                    options.CallbackPath = "/tai-khoan/signin-google";
                     options.ClaimActions.MapJsonKey("google:email_verified", "email_verified");
                     options.Events.OnTicketReceived = Services.GoogleAccountSignIn.CompleteAsync;
                     options.Events.OnRemoteFailure = context =>
                     {
-                        context.Response.Redirect("/quan-tri-noi-bo/dang-nhap?googleError=true");
+                        context.Response.Redirect("/tai-khoan/dang-nhap?googleError=true");
                         context.HandleResponse();
                         return Task.CompletedTask;
                     };
@@ -122,7 +123,7 @@ namespace web_robotics
                 setup.Commit();
             }
 
-            var adminPort = builder.Configuration.GetValue<int?>("AdminPortal:Port") ?? 5192;
+
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
@@ -131,37 +132,64 @@ namespace web_robotics
                 app.UseHsts();
             }
 
-            app.UseWhen(ctx => ctx.Connection.LocalPort != adminPort, branch => branch.UseHttpsRedirection());
+            if (!app.Environment.IsDevelopment())
+                app.UseWhen(ctx => ctx.Connection.LocalPort != adminPort, branch => branch.UseHttpsRedirection());
             app.UseStaticFiles();
             app.UseRouting();
 
             app.Use(async (context, next) =>
             {
-                var isAdminPort = context.Connection.LocalPort == adminPort;
-                var isAdminPath = context.Request.Path.StartsWithSegments("/quan-tri-noi-bo", StringComparison.OrdinalIgnoreCase);
-
-                if (!isAdminPort && isAdminPath)
+                var path = context.Request.Path;
+                if (context.Connection.LocalPort == adminPort && path.StartsWithSegments("/tai-khoan/signin-google"))
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
                     return;
                 }
-
-                if (isAdminPort && !isAdminPath)
+                await next();
+            });
+            app.UseAuthentication();
+            app.Use(async (context, next) =>
+            {
+                var path = context.Request.Path;
+                var controller = context.Request.RouteValues["controller"] as string;
+                var action = context.Request.RouteValues["action"] as string;
+                if (context.Connection.LocalPort == adminPort)
                 {
-                    if (context.Request.Path == "/")
+                    if (HttpMethods.IsGet(context.Request.Method) && path == "/quan-tri-noi-bo/nguoi-dung")
+                    {
+                        var publicUrl = app.Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
+                        context.Response.Redirect(publicUrl.TrimEnd('/') + "/tai-khoan/nguoi-dung");
+                        return;
+                    }
+                    if (path == "/" || path == "/quan-tri-noi-bo/dang-nhap")
                     {
                         context.Response.Redirect("/quan-tri-noi-bo");
                         return;
                     }
-
-                    context.Response.StatusCode = StatusCodes.Status404NotFound;
-                    return;
+                    var adminAccountAction = controller == "Account" && action is "Login" or "Logout" or "AccessDenied" or "ChangePassword";
+                    if (!adminAccountAction && controller is not ("Admin" or "AdminAccounts" or "AdminSite"))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status404NotFound;
+                        return;
+                    }
+                    if (context.User.Identity?.IsAuthenticated == true && !context.User.IsInRole(AdminAccount.Administrator))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        return;
+                    }
                 }
-
+                else if (controller is "Admin" or "AdminAccounts" or "AdminSite")
+                {
+                    var communityAction = action is "Index" or "SaveArticle" or "UploadImages" or "ImportWord";
+                    if (controller != "Admin" || !(context.User.IsInRole(AdminAccount.Editor) ||
+                        (context.User.IsInRole(AdminAccount.User) && communityAction)))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status404NotFound;
+                        return;
+                    }
+                }
                 await next();
             });
-
-            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllerRoute(

@@ -1,13 +1,21 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject web_robotics.Data.AdminAccountDbContext Accounts
 @inject web_robotics.Services.SiteSettingsService SiteSettingsService
 @inject IConfiguration Configuration
 @{
     var siteTheme = SiteSettingsService.GetSettings();
     var accountPage = ViewData["UseAccountNavigation"] is true;
     var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
-    var accountPortal = (Configuration["AdminPortal:Url"]
-        ?? $"http://localhost:{Configuration.GetValue("AdminPortal:Port", 5192)}").TrimEnd('/');
     var signedIn = User.Identity?.IsAuthenticated == true;
     var accountPath = Url.Action(signedIn ? "UserHome" : "Login", "Account");
+    var accountLabel = signedIn ? User.Identity?.Name : "Đăng nhập";
+    if (signedIn && !accountPage && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+    {
+        var displayName = await Accounts.Profiles.Where(p => p.AccountId == accountId)
+            .Select(p => p.DisplayName).SingleOrDefaultAsync(Context.RequestAborted);
+        if (!string.IsNullOrWhiteSpace(displayName)) accountLabel = displayName;
+    }
 }
 <!DOCTYPE html>
 <html lang="vi" data-bs-theme="dark">
@@ -104,8 +112,8 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <a class="btn btn-outline-secondary rounded-pill d-inline-flex align-items-center px-3 order-xxl-last ms-2 text-nowrap"
-                   style="min-height:44px" href="@(accountPortal + accountPath)">
-                    @(signedIn ? "Tài khoản" : "Đăng nhập")
+                   style="min-height:44px" href="@(accountPath)">
+                    <span class="text-truncate" style="max-width:min(10rem,30vw)" translate="@(signedIn ? "no" : "yes")" title="@(signedIn ? accountLabel : null)">@accountLabel</span>
                 </a>
                 
                 <div class="collapse navbar-collapse" id="mainNavbar">
@@ -144,7 +152,7 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link px-3" href="@(accountPortal + Url.Action("ShareKnowledge", "Account"))">
+                            <a class="nav-link px-3" href="@(Url.Action("ShareKnowledge", "Account"))">
                                 <i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Đăng bài
                             </a>
                         </li>

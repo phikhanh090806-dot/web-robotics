@@ -27,11 +27,25 @@ namespace web_robotics.Models
         public string LeadResearcher { get; set; } = string.Empty;
         public int Year { get; set; }
         public string ImageUrl { get; set; } = string.Empty;
+        public string ImageCaption { get; set; } = string.Empty;
+        public string? ImageContent { get; set; }
         public string? AttachmentUrl => ImageUrl?.StartsWith("/uploads/projects/", StringComparison.Ordinal) == true
             && Path.GetExtension(ImageUrl) is ".pdf" or ".docx" ? ImageUrl : null;
         public string CoverImageUrl => AttachmentUrl == null ? ImageUrl : "/images/robolab-favicon.png";
         public bool IsCompletedProduct { get; set; }
         public List<string> KeyFeatures { get; set; } = new();
+    }
+
+    public class ProjectComment
+    {
+        public int Id { get; set; }
+        public int ProjectId { get; set; }
+        public int? ParentCommentId { get; set; }
+        public int AuthorAccountId { get; set; }
+        public string AuthorName { get; set; } = string.Empty;
+        public string AuthorRole { get; set; } = string.Empty;
+        public string Content { get; set; } = string.Empty;
+        public DateTime CreatedAtUtc { get; set; }
     }
 
     public class ResearchPublication

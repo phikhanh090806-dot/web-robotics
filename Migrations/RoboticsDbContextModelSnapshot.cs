@@ -177,6 +177,45 @@ namespace web_robotics.Migrations
                     b.ToTable("Members");
                 });
 
+            modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AuthorAccountId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ParentCommentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCommentId");
+
+                    b.HasIndex("ProjectId", "CreatedAtUtc");
+
+                    b.ToTable("ProjectComments");
+                });
+
             modelBuilder.Entity("web_robotics.Models.ProjectDraft", b =>
                 {
                     b.Property<Guid>("Id")
@@ -221,6 +260,13 @@ namespace web_robotics.Migrations
 
                     b.Property<string>("DetailedDescription")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageCaption")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ImageContent")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ImageUrl")
@@ -321,6 +367,20 @@ namespace web_robotics.Migrations
                     b.HasIndex("Year");
 
                     b.ToTable("Publications");
+                });
+
+            modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
+                {
+                    b.HasOne("web_robotics.Models.ProjectComment", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("web_robotics.Models.ProjectItem", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("web_robotics.Models.ProjectDraft", b =>

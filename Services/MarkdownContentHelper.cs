@@ -6,10 +6,10 @@ namespace web_robotics.Services;
 
 public static partial class MarkdownContentHelper
 {
-    [GeneratedRegex(@"^!\[(?<alt>[^\]]*)\]\((?<url>[^)\s]+)\)$")]
+    [GeneratedRegex(@"^!\[(?<alt>.*)\]\((?<url>[^)\s]+)\)$")]
     private static partial Regex ImageLineRegex();
 
-    public static string RenderWithImages(string? content)
+    public static string RenderWithImages(string? content, bool includeImageContent = false)
     {
         if (string.IsNullOrEmpty(content)) return string.Empty;
 
@@ -30,6 +30,15 @@ public static partial class MarkdownContentHelper
                     sb.Append($"<figcaption class=\"fs-xs text-secondary mt-2\">{alt}</figcaption>");
                 }
                 sb.Append("</figure>");
+                if (includeImageContent && i + 1 < lines.Length && lines[i + 1].StartsWith("> ", StringComparison.Ordinal))
+                {
+                    var paragraphs = new List<string>();
+                    while (i + 1 < lines.Length && lines[i + 1].StartsWith("> ", StringComparison.Ordinal))
+                        paragraphs.Add(lines[++i][2..]);
+                    sb.Append("<p class=\"text-break\" style=\"white-space: pre-wrap\">");
+                    sb.Append(WebUtility.HtmlEncode(string.Join("\n", paragraphs)));
+                    sb.Append("</p>");
+                }
             }
             else
             {

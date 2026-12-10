@@ -263,6 +263,7 @@ public class AdminController(RoboticsDbContext db, ILogger<AdminController> logg
         model.Specifications ??= string.Empty;
         model.LeadResearcher ??= string.Empty;
         model.ImageUrl ??= string.Empty;
+        model.ImageCaption ??= string.Empty;
         if (ModelState[nameof(model.Id)]?.Errors.Count > 0 || model.Id < 0)
             return BadRequest();
 

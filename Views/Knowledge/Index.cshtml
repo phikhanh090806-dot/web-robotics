@@ -2,8 +2,6 @@
 @inject IConfiguration Configuration
 @{
     ViewData["Title"] = "Cộng đồng Robotics và AI";
-    var accountPortal = (Configuration["AdminPortal:Url"]
-        ?? $"http://localhost:{Configuration.GetValue("AdminPortal:Port", 5192)}").TrimEnd('/');
 }
 
 <div class="container py-5">
@@ -14,7 +12,7 @@
             <p class="text-secondary mb-0">Khám phá bài viết về robot và AI, chia sẻ hướng dẫn thực hành hoặc những gì bạn học được từ dự án của mình.</p>
         </div>
         <div class="d-flex flex-wrap gap-2 flex-lg-shrink-0">
-            <a class="btn btn-cyan rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" href="@(accountPortal + Url.Action("ShareKnowledge", "Account"))">
+            <a class="btn btn-cyan rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2" href="@(Url.Action("ShareKnowledge", "Account"))">
                 <i class="bi bi-pencil-square" aria-hidden="true"></i> Chia sẻ kiến thức
             </a>
             @if (ChatbotConfiguration.GetValue<bool>("Chatbot:Enabled"))

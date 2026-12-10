@@ -13,7 +13,7 @@
             new("LeadResearcher", "Chủ nhiệm đề tài", p.LeadResearcher, Required: true),
             new("TechStack", "Công nghệ sử dụng", p.TechStack, Required: true),
             new("ImageUrl", "Đường dẫn ảnh hoặc tệp", p.ImageUrl, "image"),
-            new("ShortDescription", "Mô tả ngắn", p.ShortDescription, "textarea"),
+            new("ShortDescription", "Nhập nội dung", p.ShortDescription, "textarea"),
             new("DetailedDescription", "Mô tả chi tiết", p.DetailedDescription, "long"),
             new("Specifications", "Thông số kỹ thuật", p.Specifications, "textarea"),
             new("keyFeaturesText", "Tính năng nổi bật (mỗi dòng một ý)", string.Join("\n", p.KeyFeatures), "textarea")
@@ -147,7 +147,8 @@
                     else
                     {
                         <input id="field-@field.Name" name="@field.Name" type="@(field.Kind == "number" ? "number" : "text")"
-                               value="@field.Value" required="@required" />
+                               value="@field.Value"
+                               required="@required" />
                     }
                 </div>
             }
@@ -198,6 +199,14 @@
                     <div class="review-cover-wrap" data-review-cover-wrap>
                         <p class="review-cover-label">Ảnh bìa</p>
                         <img class="review-cover-img" data-review-cover-img src="@(hasCover ? project.ImageUrl : null)" alt="Ảnh bìa dự án" hidden="@(!hasCover)" />
+                        <p class="review-cover-caption" data-preview-field="ImageCaption" hidden="@(string.IsNullOrWhiteSpace(project.ImageCaption))">@project.ImageCaption</p>
+                        <div class="review-cover-caption-editor">
+                            <label for="review-image-caption">Mô tả ảnh / nguồn ảnh</label>
+                            <input id="review-image-caption" class="review-image-caption" type="text" form="content-editor"
+                                   name="ImageCaption" value="@project.ImageCaption" placeholder="Nhập mô tả ảnh hoặc nguồn ảnh" />
+                            <label for="review-cover-content">Nhập nội dung</label>
+                            <textarea id="review-cover-content" form="content-editor" name="ImageContent" rows="3" placeholder="Nhập nội dung…">@project.ImageContent</textarea>
+                        </div>
                         <p class="review-cover-empty" data-review-cover-empty hidden="@hasCover">Thả ảnh vào đây để đặt làm ảnh bìa.</p>
                     </div>
                 }
@@ -205,8 +214,8 @@
                 {
                     <p class="article-preview-author" data-preview-field="Author" hidden="@(string.IsNullOrWhiteSpace(article!.Author))">@article.Author</p>
                 }
-                <label for="review-summary">Tóm tắt</label>
-                <textarea id="review-summary" class="review-summary" rows="3" data-live-edit="@(project != null ? "ShortDescription" : "Summary")" placeholder="Nhập tóm tắt">@summary</textarea>
+                <label for="review-summary">@(project != null ? "Nhập nội dung" : "Tóm tắt")</label>
+                <textarea id="review-summary" class="review-summary" rows="3" data-live-edit="@(project != null ? "ShortDescription" : "Summary")" placeholder="@(project != null ? "Nhập nội dung…" : "Nhập tóm tắt")">@summary</textarea>
                 <h4 class="review-body-label">Nội dung</h4>
                 <div class="review-blocks" data-review-blocks></div>
             </div>

@@ -1,7 +1,32 @@
 @model web_robotics.Models.ProjectItem
+@using web_robotics.Data
+@using web_robotics.Models
 @{
     ViewData["Title"] = Model.Title;
     var related = ViewBag.RelatedProjects as List<web_robotics.Models.ProjectItem> ?? new();
+    var comments = ViewBag.ProjectComments as List<ProjectComment> ?? new();
+    var commentError = ViewBag.CommentError as string;
+    var commentSuccess = ViewBag.CommentSuccess as string;
+    var canComment = User.Identity?.IsAuthenticated == true;
+    var canDeleteComments = User.IsInRole(AdminAccount.Administrator);
+    int? currentAccountId = int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var accountId)
+        ? accountId
+        : null;
+    var rootComments = comments.Where(item => item.ParentCommentId == null)
+        .OrderByDescending(item => item.CreatedAtUtc)
+        .ToList();
+    var loginReturnUrl = $"{Context.Request.Path}#project-comments";
+
+    string GetCommentInitials(string? name)
+    {
+        var words = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length > 1)
+            return $"{char.ToUpperInvariant(words[0][0])}{char.ToUpperInvariant(words[^1][0])}";
+
+        return words.Length == 1
+            ? words[0][..Math.Min(2, words[0].Length)].ToUpperInvariant()
+            : "?";
+    }
 }
 
 <div class="container py-5">
@@ -16,7 +41,7 @@
     <div class="row g-5">
         <!-- Main Project Content -->
         <div class="col-lg-8">
-            <div class="position-relative rounded-4 overflow-hidden mb-4 shadow border border-secondary">
+            <div class="position-relative rounded-4 overflow-hidden @(string.IsNullOrWhiteSpace(Model.ImageCaption) ? "mb-4" : "mb-2") shadow border border-secondary">
                 <img src="@Model.CoverImageUrl" class="w-100 object-fit-cover" style="max-height: 420px;" alt="@Model.Title">
                 @if (Model.AttachmentUrl is string attachment)
                 {
@@ -35,6 +60,14 @@
                     <span class="status-dot"></span>@Model.Status
                 </span>
             </div>
+            @if (!string.IsNullOrWhiteSpace(Model.ImageCaption))
+            {
+                <p class="project-image-caption text-secondary fs-xs text-break mb-4">@Model.ImageCaption</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl) && Model.AttachmentUrl == null && !string.IsNullOrWhiteSpace(Model.ImageContent))
+            {
+                <p class="text-break mb-4" style="white-space: pre-wrap">@Model.ImageContent</p>
+            }
 
             <div class="d-flex align-items-center gap-2 mb-2">
                 <span class="badge bg-darker text-cyan border border-secondary">@Model.Category</span>
@@ -50,7 +83,7 @@
 
             <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Mô Tả Kỹ Thuật Chi Tiết</h4>
             <div class="markdown-body mb-5">
-                @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.DetailedDescription))
+                @Html.Raw(web_robotics.Services.MarkdownContentHelper.RenderWithImages(Model.DetailedDescription, includeImageContent: true))
             </div>
 
             <h4 class="fw-bold text-light mb-3 border-start border-3 border-cyan ps-2">Tính Năng & Đột Phá Kỹ Thuật</h4>
@@ -83,6 +116,177 @@
                     </div>
                 </div>
             }
+
+            <section id="project-comments" class="project-comments mt-5" aria-labelledby="project-comments-title">
+                <h4 id="project-comments-title" class="fw-bold text-light mb-3">
+                    Bình luận (@rootComments.Count)
+                </h4>
+
+                @if (!string.IsNullOrWhiteSpace(commentSuccess))
+                {
+                    <p class="alert alert-success" role="status">@commentSuccess</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(commentError))
+                {
+                    <p class="alert alert-danger" role="alert">@commentError</p>
+                }
+
+                @if (canComment)
+                {
+                    <form asp-controller="Projects" asp-action="AddComment" method="post" class="project-comment-composer mb-4">
+                        <input type="hidden" name="id" value="@Model.Slug" />
+                        <span class="project-comment-avatar project-comment-avatar-user" aria-hidden="true">@GetCommentInitials(User.Identity?.Name)</span>
+                        <div class="project-comment-composer-content">
+                            <textarea id="project-comment-content" name="content" class="form-control project-comment-input" rows="2" maxlength="2000" placeholder="Viết bình luận của bạn?" aria-label="Viết bình luận của bạn" required></textarea>
+                            <div class="d-flex justify-content-end mt-2">
+                                <button type="submit" class="btn btn-cyan rounded-pill px-4">Đăng bình luận</button>
+                            </div>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <p class="text-secondary">
+                        <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@loginReturnUrl" class="text-cyan">Đăng nhập</a>
+                        để bình luận hoặc trả lời.
+                    </p>
+                }
+
+                @if (rootComments.Count == 0)
+                {
+                    <p class="text-secondary">Chưa có bình luận nào. Hãy bắt đầu cuộc trao đổi!</p>
+                }
+                else
+                {
+                    @if (rootComments.Count > 6)
+                    {
+                        <p class="project-comments-scroll-hint" data-comment-scroll-hint role="status" aria-live="polite">
+                            Cuộn xuống để xem thêm bình luận.
+                        </p>
+                    }
+                    <div class="project-comments-list" data-comment-list data-initial-count="6" data-load-count="6"
+                         tabindex="0" role="region" aria-label="Danh sách bình luận">
+                    @foreach (var comment in rootComments)
+                    {
+                        var isAdminComment = comment.AuthorRole == AdminAccount.Administrator;
+                        var isStaffComment = comment.AuthorRole == AdminAccount.Editor;
+                        var commentRoleClass = isAdminComment ? "admin" : isStaffComment ? "staff" : "user";
+                        var withdrawConfirmation = "Thu hồi bình luận này sẽ xóa cả các câu trả lời. Tiếp tục?";
+                        var replies = comments.Where(item => item.ParentCommentId == comment.Id).ToList();
+                        <article class="project-comment project-comment-thread mb-3" data-comment-item>
+                            <span class="project-comment-avatar project-comment-avatar-@commentRoleClass" aria-hidden="true">@GetCommentInitials(comment.AuthorName)</span>
+                            <div class="project-comment-main">
+                                <div class="project-comment-bubble project-comment-bubble-@commentRoleClass">
+                                    <header class="project-comment-header">
+                                        <strong class="@(isAdminComment ? "project-comment-admin-name" : string.Empty)">@comment.AuthorName</strong>
+                                        @if (isStaffComment)
+                                        {
+                                            <span class="project-comment-staff-label">Nhân viên</span>
+                                        }
+                                        <time class="project-comment-time" datetime="@comment.CreatedAtUtc.ToString("O")">
+                                            @comment.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                        </time>
+                                    </header>
+                                    <p class="project-comment-text">@comment.Content</p>
+                                </div>
+
+                                <div class="project-comment-actions">
+                                    @if (canComment)
+                                    {
+                                        <details class="project-reply-details">
+                                            <summary>Trả lời</summary>
+                                            <form asp-controller="Projects" asp-action="AddComment" method="post" class="project-comment-reply-form">
+                                                <input type="hidden" name="id" value="@Model.Slug" />
+                                                <input type="hidden" name="parentCommentId" value="@comment.Id" />
+                                                <textarea name="content" class="form-control project-comment-input" rows="1" maxlength="2000" placeholder="Viết câu trả lời..." required aria-label="Nội dung trả lời"></textarea>
+                                                <button type="submit" class="btn btn-cyan btn-sm rounded-pill">Gửi</button>
+                                            </form>
+                                        </details>
+                                    }
+                                    @if (!canDeleteComments && currentAccountId == comment.AuthorAccountId)
+                                    {
+                                        <form asp-controller="Projects" asp-action="WithdrawComment" method="post"
+                                              class="project-comment-withdraw"
+                                              onsubmit="return confirm('@withdrawConfirmation')">
+                                            <input type="hidden" name="id" value="@Model.Slug" />
+                                            <input type="hidden" name="commentId" value="@comment.Id" />
+                                            <button type="submit" class="project-comment-withdraw-button">Thu hồi</button>
+                                        </form>
+                                    }
+                                    @if (canDeleteComments)
+                                    {
+                                        <div class="project-comment-admin-actions">
+                                            <form asp-controller="Projects" asp-action="DeleteComment" method="post">
+                                                <input type="hidden" name="id" value="@Model.Slug" />
+                                                <input type="hidden" name="commentId" value="@comment.Id" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Xóa</button>
+                                            </form>
+                                        </div>
+                                    }
+                                </div>
+
+                                @if (replies.Count > 0)
+                                {
+                                    <details class="project-replies">
+                                        <summary><span>Xem</span> @replies.Count <span>câu trả lời</span></summary>
+                                        <div class="project-replies-list">
+                                            @foreach (var reply in replies)
+                                            {
+                                                var isAdminReply = reply.AuthorRole == AdminAccount.Administrator;
+                                                var isStaffReply = reply.AuthorRole == AdminAccount.Editor;
+                                                var replyRoleClass = isAdminReply ? "admin" : isStaffReply ? "staff" : "user";
+                                                <article class="project-comment project-comment-reply">
+                                                    <span class="project-comment-avatar project-comment-avatar-@replyRoleClass" aria-hidden="true">@GetCommentInitials(reply.AuthorName)</span>
+                                                    <div class="project-comment-main">
+                                                        <div class="project-comment-bubble project-comment-bubble-@replyRoleClass">
+                                                            <header class="project-comment-header">
+                                                                <strong class="@(isAdminReply ? "project-comment-admin-name" : string.Empty)">@reply.AuthorName</strong>
+                                                                @if (isStaffReply)
+                                                                {
+                                                                    <span class="project-comment-staff-label">Nhân viên</span>
+                                                                }
+                                                                <time class="project-comment-time" datetime="@reply.CreatedAtUtc.ToString("O")">
+                                                                    @reply.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                                                </time>
+                                                            </header>
+                                                            <p class="project-comment-text">@reply.Content</p>
+                                                        </div>
+
+                                                        <div class="project-comment-actions">
+                                                            @if (!canDeleteComments && currentAccountId == reply.AuthorAccountId)
+                                                            {
+                                                                <form asp-controller="Projects" asp-action="WithdrawComment" method="post"
+                                                                      class="project-comment-withdraw"
+                                                                      onsubmit="return confirm('Thu hồi câu trả lời này?')">
+                                                                    <input type="hidden" name="id" value="@Model.Slug" />
+                                                                    <input type="hidden" name="commentId" value="@reply.Id" />
+                                                                    <button type="submit" class="project-comment-withdraw-button">Thu hồi</button>
+                                                                </form>
+                                                            }
+                                                            @if (canDeleteComments)
+                                                            {
+                                                                <div class="project-comment-admin-actions">
+                                                                    <form asp-controller="Projects" asp-action="DeleteComment" method="post">
+                                                                        <input type="hidden" name="id" value="@Model.Slug" />
+                                                                        <input type="hidden" name="commentId" value="@reply.Id" />
+                                                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill">Xóa</button>
+                                                                    </form>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </div>
+                                                </article>
+                                            }
+                                        </div>
+                                    </details>
+                                }
+                            </div>
+                        </article>
+                    }
+                    </div>
+                }
+            </section>
         </div>
 
         <!-- Sidebar Specifications & Info -->
@@ -146,6 +350,7 @@
                                 </div>
                             </div>
                         }
+
                     </div>
                 </div>
             }

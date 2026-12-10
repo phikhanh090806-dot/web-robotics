@@ -49,7 +49,7 @@ internal static class GoogleAccountSignIn
 
     private static void Reject(TicketReceivedContext context)
     {
-        context.Response.Redirect("/quan-tri-noi-bo/dang-nhap?googleError=true");
+        context.Response.Redirect("/tai-khoan/dang-nhap?googleError=true");
         context.HandleResponse();
     }
 }

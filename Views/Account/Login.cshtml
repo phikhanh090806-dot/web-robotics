@@ -3,6 +3,7 @@
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Đăng nhập";
+    var adminPortal = Context.Connection.LocalPort == Configuration.GetValue("AdminPortal:Port", 5192);
     var publicSite = Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
 }
 
@@ -26,7 +27,7 @@
             </div>
             <button type="submit" class="button primary">Đăng nhập</button>
         </form>
-        @if (await Schemes.GetSchemeAsync("Google") != null)
+        @if (!adminPortal && await Schemes.GetSchemeAsync("Google") != null)
         {
             <form asp-action="GoogleLogin" method="post">
                 <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
@@ -34,7 +35,10 @@
             </form>
         }
         <div class="auth-links">
-            <a class="button" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Đăng ký tài khoản</a>
+            @if (!adminPortal)
+            {
+                <a class="button" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">Đăng ký tài khoản</a>
+            }
             <a class="button quiet" href="@publicSite">← Về trang chủ</a>
         </div>
     </section>

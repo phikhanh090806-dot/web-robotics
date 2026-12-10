@@ -1,0 +1,40 @@
+@model IReadOnlyList<web_robotics.Controllers.AdminAccountsController.UserRow>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý tài khoản người dùng";
+}
+<main class="admin-main">
+    <partial name="_ManagementHeader" />
+    <section class="admin-panel editor" aria-labelledby="user-list">
+        <h2 id="user-list">Danh sách người dùng</h2>
+        @if (Model.Count == 0)
+        {
+            <p>Chưa có tài khoản người dùng.</p>
+        }
+        @foreach (var account in Model)
+        {
+            <div class="staff-account-row">
+                <span><strong translate="no">@account.Username</strong> · @(account.Enabled ? "Hoạt động" : "Đã khóa")</span>
+                <div class="staff-account-actions">
+                    <form asp-action="SetUserStatus" method="post">
+                        <input type="hidden" name="id" value="@account.Id" />
+                        <input type="hidden" name="enabled" value="@(account.Enabled ? "false" : "true")" />
+                        <button class="button" type="submit">@(account.Enabled ? "Khóa tài khoản" : "Mở khóa tài khoản")</button>
+                    </form>
+                    <button type="button" class="button danger-solid" aria-expanded="false" aria-controls="delete-user-@account.Id">Xóa</button>
+                </div>
+            </div>
+            <div id="delete-user-@account.Id" hidden>
+                    <form asp-action="DeleteUser" method="post">
+                        <input type="hidden" name="id" value="@account.Id" />
+                        <p>Xóa vĩnh viễn tài khoản <strong translate="no">@account.Username</strong>?</p>
+                        <button class="button danger-solid" type="submit">Xác nhận xóa</button>
+                    </form>
+            </div>
+        }
+    </section>
+</main>
+
+@section Scripts {
+    <script src="~/js/account-permissions.js" asp-append-version="true" defer></script>
+}

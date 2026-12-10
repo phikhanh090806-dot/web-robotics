@@ -3,32 +3,12 @@
 @model IReadOnlyList<web_robotics.Controllers.AdminAccountsController.AccountRow>
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Tài khoản quản trị";
+    ViewData["Title"] = "Quản lý tài khoản Admin và nhân viên";
     var currentId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 }
 
 <main class="admin-main">
-    <header class="admin-header">
-        <h1>Tài khoản quản trị</h1>
-        <div class="admin-header-actions">
-            <a class="button" asp-controller="Admin" asp-action="Index">← Quản lý nội dung</a>
-            <button type="button" data-lang-toggle class="header-pill-btn" title="Chuyển ngôn ngữ Việt / Anh" aria-label="Chuyển ngôn ngữ Việt / Anh"><span data-lang-label>VI</span></button>
-            <button type="button" id="admin-theme-toggle" class="header-pill-btn header-icon-btn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
-                <span class="admin-theme-sun" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/></svg></span>
-                <span class="admin-theme-moon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278M4.858 1.311A7.27 7.27 0 0 0 1.025 7.71c0 4.02 3.279 7.276 7.319 7.276a7.32 7.32 0 0 0 5.205-2.162q-.506.063-1.029.063c-4.61 0-8.343-3.714-8.343-8.29 0-1.167.242-2.278.681-3.286"/><path d="M10.794 3.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387a1.73 1.73 0 0 0-1.097 1.097l-.387 1.162a.217.217 0 0 1-.412 0l-.387-1.162A1.73 1.73 0 0 0 9.31 6.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387a1.73 1.73 0 0 0 1.097-1.097zM13.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732l-.774-.258a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/></svg></span>
-            </button>
-        </div>
-    </header>
-
-    @if (TempData["Success"] is string success)
-    {
-        <p class="notice success" role="status">@success</p>
-    }
-    @if (TempData["Error"] is string error)
-    {
-        <p class="notice error" role="alert">@error</p>
-    }
-
+    <partial name="_ManagementHeader" />
     <section class="admin-panel editor" aria-labelledby="new-account-title">
         <h2 id="new-account-title">Thêm tài khoản</h2>
         <p>Admin quản lý tài khoản và nội dung. Với Biên tập viên, chọn mức quyền cho từng nhóm nội dung.</p>
@@ -38,15 +18,13 @@
                 <div><label for="new-password">Mật khẩu (6–128 ký tự)</label><input id="new-password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required /></div>
                 <div><label for="new-role">Vai trò</label>
                     <select id="new-role" name="role">
-                        <option value="@AdminAccount.User">Người dùng</option>
                         <option value="@AdminAccount.Editor">Biên tập viên (Nhân viên)</option>
                         <option value="@AdminAccount.Administrator">Admin</option>
                     </select>
                 </div>
                 <div><label for="new-jobtitle">Chức vụ</label><input id="new-jobtitle" name="jobTitle" maxlength="100" placeholder="VD: Kỹ sư Robotics, Trợ lý nghiên cứu..." /></div>
             </div>
-            <p>Người dùng có thể gửi bài để Admin duyệt. Mức quyền Bài viết quyết định họ có thể mở danh sách quản lý hay không.</p>
-            <partial name="_ContentPermissions" model="@(ValueTuple.Create("new", 0, false))" />
+            <partial name="_ContentPermissions" model="@(ValueTuple.Create("new", 0))" />
             <div class="editor-actions"><button class="button primary" type="submit">Tạo tài khoản</button></div>
         </form>
     </section>
@@ -59,22 +37,29 @@
             {
                 <p><strong>@account.Username</strong> · Admin@(string.IsNullOrWhiteSpace(account.JobTitle) ? "" : $" · {account.JobTitle}") · <span>Tài khoản đang đăng nhập</span></p>
             }
+            else if (account.Role == AdminAccount.Administrator && account.ManagingAdminId?.ToString() != currentId)
+            {
+                <p><strong>@account.Username</strong> · Admin</p>
+            }
             else
             {
+                <div class="staff-account-row">
+                    <span><strong translate="no">@account.Username</strong> · @(account.Role == AdminAccount.Administrator ? "Admin" : "Nhân viên")</span>
+                    <div class="staff-account-actions">
+                        <button type="button" class="button" aria-expanded="false" aria-controls="edit-@account.Id">Sửa quyền</button>
+                        <button type="button" class="button danger-solid" aria-expanded="false" aria-controls="delete-@account.Id">Xóa</button>
+                    </div>
+                </div>
+                <div id="edit-@account.Id" hidden>
                 <form asp-action="Update" method="post" class="filters" aria-label="Cập nhật @account.Username">
                     <input type="hidden" name="id" value="@account.Id" />
-                    <div><strong>@account.Username</strong>@(account.UsesGoogle ? " · Google" : "")</div>
                     <div><label for="job-@account.Id">Chức vụ</label>
                         <input id="job-@account.Id" name="jobTitle" value="@account.JobTitle" maxlength="100" placeholder="Chức vụ..." />
                     </div>
                     <div><label for="role-@account.Id">Vai trò</label>
                         <select id="role-@account.Id" name="role">
-                            <option value="@AdminAccount.User" selected="@(account.Role == AdminAccount.User)">Người dùng</option>
-                            @if (!account.UsesGoogle)
-                            {
-                                <option value="@AdminAccount.Editor" selected="@(account.Role == AdminAccount.Editor)">Biên tập viên (Nhân viên)</option>
-                                <option value="@AdminAccount.Administrator" selected="@(account.Role == AdminAccount.Administrator)">Admin</option>
-                            }
+                            <option value="@AdminAccount.Editor" selected="@(account.Role == AdminAccount.Editor)">Biên tập viên (Nhân viên)</option>
+                            <option value="@AdminAccount.Administrator" selected="@(account.Role == AdminAccount.Administrator)">Admin</option>
                         </select>
                     </div>
                     <div><label for="enabled-@account.Id">Trạng thái</label>
@@ -83,10 +68,22 @@
                             <option value="false" selected="@(!account.Enabled)">Đã khóa</option>
                         </select>
                     </div>
-                    <partial name="_ContentPermissions" model="@(ValueTuple.Create($"account-{account.Id}", account.Permissions, account.Role == AdminAccount.User))" />
+                    <partial name="_ContentPermissions" model="@(ValueTuple.Create($"account-{account.Id}", account.Permissions))" />
                     <button class="button" type="submit">Lưu quyền</button>
                 </form>
+                </div>
+                    <div id="delete-@account.Id" hidden>
+                        <form asp-action="Delete" method="post">
+                            <input type="hidden" name="id" value="@account.Id" />
+                            <p>Xóa vĩnh viễn tài khoản <strong translate="no">@account.Username</strong>?</p>
+                            <button class="button danger-solid" type="submit">Xác nhận xóa</button>
+                        </form>
+                    </div>
             }
         }
     </section>
 </main>
+
+@section Scripts {
+    <script src="~/js/account-permissions.js" asp-append-version="true" defer></script>
+}

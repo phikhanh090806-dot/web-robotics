@@ -24,7 +24,64 @@
         });
 
         initSearchSuggestions();
+        initProjectCommentScroll();
     });
+
+    function initProjectCommentScroll() {
+        const list = document.querySelector('[data-comment-list]');
+        if (!(list instanceof HTMLElement)) return;
+
+        const comments = Array.from(list.querySelectorAll(':scope > [data-comment-item]'));
+        const initialCount = Number.parseInt(list.dataset.initialCount || '6', 10);
+        const batchSize = Number.parseInt(list.dataset.loadCount || '6', 10);
+        if (comments.length <= initialCount || initialCount < 1 || batchSize < 1) return;
+
+        const hint = document.querySelector('[data-comment-scroll-hint]');
+        let visibleCount = Math.min(initialCount, comments.length);
+        comments.forEach((comment, index) => {
+            comment.hidden = index >= visibleCount;
+        });
+
+        const getScrollMessage = (vietnamese, english) => {
+            try {
+                return localStorage.getItem('robolab-lang') === 'en' ? english : vietnamese;
+            } catch {
+                return vietnamese;
+            }
+        };
+
+        const revealMore = () => {
+            const nextVisibleCount = Math.min(visibleCount + batchSize, comments.length);
+            comments.slice(visibleCount, nextVisibleCount).forEach(comment => {
+                comment.hidden = false;
+            });
+            visibleCount = nextVisibleCount;
+            if (hint) {
+                hint.textContent = visibleCount < comments.length
+                    ? getScrollMessage('Cuộn tiếp để xem thêm bình luận.', 'Keep scrolling to see more comments.')
+                    : getScrollMessage('Đã hiển thị tất cả bình luận.', 'All comments are now displayed.');
+            }
+        };
+
+        const isNearBottom = () =>
+            list.scrollHeight <= list.clientHeight + 1 ||
+            list.scrollTop + list.clientHeight >= list.scrollHeight - 80;
+
+        list.addEventListener('scroll', () => {
+            if (isNearBottom() && visibleCount < comments.length) revealMore();
+        }, { passive: true });
+
+        list.addEventListener('wheel', event => {
+            if (event.deltaY > 0 && isNearBottom() && visibleCount < comments.length) revealMore();
+        }, { passive: true });
+
+        list.addEventListener('keydown', event => {
+            if (['ArrowDown', 'PageDown', 'End', ' '].includes(event.key) &&
+                isNearBottom() && visibleCount < comments.length) {
+                revealMore();
+            }
+        });
+    }
 
     function initSearchSuggestions() {
         const inputs = document.querySelectorAll('input[data-search-suggest="true"]');

@@ -182,6 +182,45 @@ namespace web_robotics.Migrations.MySql
                     b.ToTable("Members");
                 });
 
+            modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("AuthorAccountId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("AuthorRole")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ParentCommentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentCommentId");
+
+                    b.HasIndex("ProjectId", "CreatedAtUtc");
+
+                    b.ToTable("ProjectComments");
+                });
+
             modelBuilder.Entity("web_robotics.Models.ProjectDraft", b =>
                 {
                     b.Property<Guid>("Id")
@@ -227,6 +266,13 @@ namespace web_robotics.Migrations.MySql
 
                     b.Property<string>("DetailedDescription")
                         .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ImageCaption")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ImageContent")
                         .HasColumnType("longtext");
 
                     b.Property<string>("ImageUrl")
@@ -328,6 +374,20 @@ namespace web_robotics.Migrations.MySql
                     b.HasIndex("Year");
 
                     b.ToTable("Publications");
+                });
+
+            modelBuilder.Entity("web_robotics.Models.ProjectComment", b =>
+                {
+                    b.HasOne("web_robotics.Models.ProjectComment", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("web_robotics.Models.ProjectItem", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("web_robotics.Models.ProjectDraft", b =>

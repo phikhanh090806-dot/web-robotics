@@ -17,6 +17,7 @@ Khi khởi động, ứng dụng áp dụng migration còn thiếu và nhập d�
 | --- | --- |
 | Members | Thành viên và các điểm nổi bật |
 | Projects | Dự án, thông số, công nghệ, trạng thái và tính năng |
+| ProjectComments | Bình luận và câu trả lời theo dự án |
 | Publications | Công bố khoa học, tác giả, DOI và năm |
 | Articles | Bài viết Markdown, phân loại, cấp độ và thẻ |
 | Documents | Tài liệu, phiên bản, kích thước và đường dẫn tải |
@@ -27,6 +28,8 @@ Các bảng nội dung có khóa chính `Id`. Slug dự án và bài viết có 
 Tên người phụ trách, tác giả và danh mục hiện được giữ dưới dạng chuỗi theo dữ liệu gốc; chưa thiết lập quan hệ khóa ngoại cho các trường này. `PublishedDate` giữ định dạng `dd/MM/yyyy` để tương thích giao diện.
 
 Các controller, tìm kiếm và truy vấn dữ liệu của chatbot sử dụng `RoboticsDataService`. Các câu trả lời chuyên đề cố định của chatbot vẫn nằm trong mã nguồn. Dữ liệu khởi tạo trong `RoboticsMockData` chỉ được dùng bởi bộ khởi tạo.
+
+Bình luận và câu trả lời được công khai ngay sau khi gửi. Admin có thể xóa bình luận; tác giả có thể thu hồi bình luận của mình. Thu hồi bình luận gốc sẽ xóa cả các câu trả lời.
 
 ## Cấu hình và chỉnh sửa
 
@@ -62,3 +65,5 @@ dotnet run --project "web robotics.csproj"
 ```
 
 Tên đăng nhập mặc định là `admin`. Môi trường triển khai có thể cấp mật khẩu khởi tạo qua biến `AdminAuth__Password`. Sau khi tạo Admin đầu tiên, bỏ mật khẩu khởi tạo khỏi cấu hình để chỉ giữ bản băm trong cơ sở dữ liệu. Thay đổi cấu hình khởi tạo không đổi mật khẩu của một tài khoản đã được tạo.
+
+Đăng nhập Admin từ trang đăng nhập chung sẽ chuyển tới cổng quản trị (mặc định `http://localhost:5192/quan-tri-noi-bo`) mà không cần đăng nhập lại. Hai cổng dùng chung cookie xác thực trên cùng hostname. Có thể đặt `AdminPortal:Url` nếu URL cổng quản trị khác.

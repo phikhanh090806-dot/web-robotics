@@ -9,17 +9,49 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using web_robotics.Data;
 using web_robotics.Models;
+using System.Net.Mail;
+using System.Text.RegularExpressions;
 
 namespace web_robotics.Controllers;
 
-[Route("quan-tri-noi-bo")]
+[Route("tai-khoan")]
 public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAccount> hasher, IConfiguration configuration) : Controller
 {
+    private static string? NormalizeContact(string? value)
+    {
+        var raw = value?.Trim();
+        if (raw is not { Length: > 0 and <= 254 }) return null;
+        if (MailAddress.TryCreate(raw, out var mail) && mail.Address == raw && mail.Host.Contains('.'))
+            return raw;
+        var phone = Regex.Replace(raw, @"[ ()-]", "");
+        if (Regex.IsMatch(phone, "^0[1-9][0-9]{8}$")) phone = "+84" + phone[1..];
+        return Regex.IsMatch(phone, @"^\+[1-9][0-9]{7,14}$") ? phone : null;
+    }
+
     private string PublicHome => configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191";
+    private string AdminPortalHome
+    {
+        get
+        {
+            if (Uri.TryCreate(configuration["AdminPortal:Url"], UriKind.Absolute, out var adminUri))
+                return new Uri(adminUri, "/quan-tri-noi-bo").ToString();
+
+            var publicUri = new Uri(PublicHome);
+            return new UriBuilder(
+                Uri.UriSchemeHttp,
+                publicUri.Host,
+                configuration.GetValue("AdminPortal:Port", 5192),
+                "/quan-tri-noi-bo").Uri.ToString();
+        }
+    }
 
     [HttpGet("dang-nhap")]
     public IActionResult Login(string? returnUrl = null, bool googleError = false)
     {
+        var adminPortal = HttpContext.Connection.LocalPort == configuration.GetValue("AdminPortal:Port", 5192);
+        if (User.IsInRole(AdminAccount.Administrator) && !adminPortal)
+            return Redirect(AdminPortalHome);
+
         if (User.Identity?.IsAuthenticated == true && Url.IsLocalUrl(returnUrl))
             return LocalRedirect(returnUrl);
 
@@ -57,7 +89,9 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         var normalizedUsername = AdminAccount.Normalize(username ?? "");
         var account = await db.Accounts.SingleOrDefaultAsync(
             candidate => candidate.NormalizedUsername == normalizedUsername, HttpContext.RequestAborted);
-        if (account is { Enabled: true, GoogleSubject: null } && password is { Length: <= 128 })
+        var adminPortal = HttpContext.Connection.LocalPort == configuration.GetValue("AdminPortal:Port", 5192);
+        if (account is { Enabled: true, GoogleSubject: null } &&
+            (!adminPortal || account.Role == AdminAccount.Administrator) && password is { Length: <= 128 })
         {
             var result = hasher.VerifyHashedPassword(account, account.PasswordHash, password);
             if (result == PasswordVerificationResult.Failed)
@@ -73,6 +107,17 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
                 CookieAuthenticationDefaults.AuthenticationScheme,
                 AdminAccess.CreatePrincipal(account),
                 new AuthenticationProperties { IsPersistent = true });
+
+            if (account.Role == AdminAccount.Administrator)
+            {
+                if (!adminPortal)
+                    return Redirect(AdminPortalHome);
+
+                if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    return LocalRedirect(returnUrl);
+
+                return RedirectToAction("Index", "Admin");
+            }
 
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
             {
@@ -104,13 +149,14 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
 
     [HttpPost("dang-ky")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(string? username, string? password, string? confirmPassword, string? returnUrl)
+    public async Task<IActionResult> Register(string? username, string? contact, string? password, string? confirmPassword, string? returnUrl)
     {
         if (User.Identity?.IsAuthenticated == true)
             return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect(PublicHome);
 
         username = username?.Trim();
         ViewBag.Username = username;
+        ViewBag.Contact = contact;
         ViewBag.ReturnUrl = returnUrl;
         if (username is not { Length: >= 3 and <= 80 } ||
             !username.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-'))
@@ -124,6 +170,12 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             return View();
         }
 
+        contact = NormalizeContact(contact);
+        if (contact == null)
+        {
+            ViewBag.Error = "Hãy nhập email hoặc số điện thoại hợp lệ.";
+            return View();
+        }
         var account = new AdminAccount
         {
             Username = username,
@@ -133,9 +185,18 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         };
         account.PasswordHash = hasher.HashPassword(account, password);
         db.Accounts.Add(account);
+        using var transaction = await db.Database.BeginTransactionAsync(HttpContext.RequestAborted);
         try
         {
             await db.SaveChangesAsync(HttpContext.RequestAborted);
+            db.Profiles.Add(new UserProfile
+            {
+                AccountId = account.Id,
+                ContactEmail = contact.Contains('@') ? contact : null,
+                Phone = contact.Contains('@') ? null : contact
+            });
+            await db.SaveChangesAsync(HttpContext.RequestAborted);
+            await transaction.CommitAsync(HttpContext.RequestAborted);
         }
         catch (DbUpdateException exception) when (exception.InnerException is SqliteException { SqliteExtendedErrorCode: 2067 })
         {
@@ -164,7 +225,12 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
     public async Task<IActionResult> UserHome([FromServices] RoboticsDbContext content)
     {
         if (!User.IsInRole(AdminAccount.User))
+        {
+            if (User.IsInRole(AdminAccount.Administrator))
+                return Redirect(AdminPortalHome);
+
             return RedirectToAction("Index", "Admin");
+        }
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Forbid();
 
@@ -172,7 +238,33 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             .Where(x => x.SubmittedById == userId).OrderByDescending(x => x.Id).Take(AdminIndexModel.PageSize)
             .Select(x => new ArticleReviewRow(x.Id, x.Title, x.Author, x.Category, x.Slug, x.ReviewStatus))
             .ToListAsync(HttpContext.RequestAborted);
+        ViewBag.Profile = await db.Profiles.AsNoTracking().SingleOrDefaultAsync(p => p.AccountId == userId, HttpContext.RequestAborted);
         return View(articles);
+    }
+
+    [Authorize(Roles = AdminAccount.User)]
+    [HttpGet("ho-so/chinh-sua")]
+    public async Task<IActionResult> EditProfile()
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Forbid();
+        return View(await db.Profiles.FindAsync(id) ?? new UserProfile());
+    }
+
+    [Authorize(Roles = AdminAccount.User)]
+    [HttpPost("ho-so/chinh-sua")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditProfile([Bind("DisplayName,ContactEmail,Phone")] UserProfile input)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return Forbid();
+        if (!ModelState.IsValid) return View(input);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Profiles (AccountId, DisplayName, ContactEmail, Phone)
+            VALUES ({id}, {input.DisplayName?.Trim()}, {input.ContactEmail?.Trim()}, {input.Phone?.Trim()})
+            ON CONFLICT(AccountId) DO UPDATE SET DisplayName = excluded.DisplayName,
+                ContactEmail = excluded.ContactEmail, Phone = excluded.Phone
+            """, HttpContext.RequestAborted);
+        TempData["Success"] = "Đã lưu thông tin hồ sơ.";
+        return RedirectToAction(nameof(UserHome));
     }
 
     [HttpPost("dang-xuat")]
@@ -211,6 +303,7 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
         if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
         {
             ViewBag.Error = "Xác nhận mật khẩu mới chưa khớp.";
+            ViewBag.ConfirmPasswordMismatch = true;
             return View();
         }
 

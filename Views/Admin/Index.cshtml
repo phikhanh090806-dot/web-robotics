@@ -46,7 +46,11 @@
             @if (User.IsInRole(web_robotics.Data.AdminAccount.Administrator))
             {
                 <a asp-action="ArticleReviews">Bài viết chờ duyệt</a>
-                <a asp-controller="AdminAccounts" asp-action="Index"><span class="nav-icon" aria-hidden="true">◎</span>Tài khoản</a>
+                <details open>
+                    <summary>Quản lý tài khoản</summary>
+                    <a asp-controller="AdminAccounts" asp-action="Index"><span class="nav-icon" aria-hidden="true">◎</span>Tài khoản Admin và nhân viên</a>
+                    <a asp-controller="AdminAccounts" asp-action="Users"><span class="nav-icon" aria-hidden="true">◎</span>Tài khoản người dùng</a>
+                </details>
                 <a asp-controller="AdminSite" asp-action="Index"><span class="nav-icon" aria-hidden="true">◐</span>Giao diện web</a>
             }
             @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))

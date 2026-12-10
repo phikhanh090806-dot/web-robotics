@@ -15,17 +15,22 @@
         <form asp-action="Register" method="post">
             <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
             <div>
-                <label for="register-username">Tên đăng nhập</label>
+                <label for="register-username">Tên đăng nhập <span class="required-mark" aria-hidden="true">* (bắt buộc)</span></label>
                 <input id="register-username" name="username" value="@ViewBag.Username" autocomplete="username"
                        minlength="3" maxlength="80" required aria-describedby="register-username-help" />
                 <small id="register-username-help">Chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.</small>
             </div>
             <div>
-                <label for="register-password">Mật khẩu (6–128 ký tự)</label>
+                <label for="register-contact">Email hoặc số điện thoại <span class="required-mark" aria-hidden="true">* (bắt buộc)</span></label>
+                <input id="register-contact" name="contact" value="@ViewBag.Contact" maxlength="254" required aria-describedby="contact-help" />
+                <small id="contact-help">Với số ngoài Việt Nam, hãy nhập cả mã quốc gia.</small>
+            </div>
+            <div>
+                <label for="register-password">Mật khẩu (6–128 ký tự) <span class="required-mark" aria-hidden="true">* (bắt buộc)</span></label>
                 <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required />
             </div>
             <div>
-                <label for="register-confirm">Xác nhận mật khẩu</label>
+                <label for="register-confirm">Xác nhận mật khẩu <span class="required-mark" aria-hidden="true">* (bắt buộc)</span></label>
                 <input id="register-confirm" name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required />
             </div>
             <button class="button primary" type="submit">Tạo tài khoản</button>

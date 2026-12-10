@@ -2,38 +2,34 @@
 @inject IConfiguration Configuration
 @model IReadOnlyList<ArticleReviewRow>
 @{
-    ViewData["UseAccountNavigation"] = true;
+    Layout = "_UserAccountLayout";
+    var profile = ViewBag.Profile as UserProfile;
     ViewData["Title"] = "Tài khoản của tôi";
     var publicSite = (Configuration["AdminPortal:PublicUrl"] ?? "http://localhost:5191").TrimEnd('/');
 }
 
-<div class="container py-4 py-lg-5">
-    <header class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 pb-3 border-bottom border-secondary">
-        <div>
-            <h1 class="display-6 fw-bold mb-2">Tài khoản của tôi</h1>
-            <p class="text-secondary text-break mb-0" translate="no"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>@User.Identity?.Name</p>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-outline-secondary rounded-pill px-3 py-2" href="@publicSite"><i class="bi bi-house-door me-1" aria-hidden="true"></i> Về trang chủ</a>
-            <form asp-action="Logout" method="post">
-                <button class="btn btn-outline-secondary rounded-pill px-3 py-2" type="submit"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> Đăng xuất</button>
-            </form>
-        </div>
-    </header>
     @if (TempData["Success"] is string success)
     {
         <p class="alert alert-success" role="status">@success</p>
     }
+    <section class="card bg-dark-card rounded-4 shadow-sm p-4 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-bottom pb-3 mb-4">
+            <h2 class="h4 fw-bold mb-0">Hồ sơ cá nhân</h2>
+            <a class="btn btn-primary" asp-action="EditProfile"><i class="bi bi-pencil me-2"></i>Chỉnh sửa thông tin</a>
+        </div>
+        <dl class="row g-3 mb-0">
+            <div class="col-sm-6"><dt>Tên đăng nhập</dt><dd class="text-break" translate="no">@User.Identity?.Name</dd></div>
+            <div class="col-sm-6"><dt>Tên hiển thị</dt><dd class="text-break" translate="no">@(profile?.DisplayName ?? User.Identity?.Name)</dd></div>
+            <div class="col-sm-6"><dt>Email liên hệ</dt><dd class="text-break">@(profile?.ContactEmail ?? "Chưa cập nhật")</dd></div>
+            <div class="col-sm-6"><dt>Số điện thoại</dt><dd>@(profile?.Phone ?? "Chưa cập nhật")</dd></div>
+        </dl>
+    </section>
     <section class="card bg-dark-card border-secondary rounded-4 p-3 p-sm-4 shadow-sm" aria-labelledby="user-posts">
         <h2 id="user-posts" class="h4 fw-bold mb-2"><i class="bi bi-journal-code text-cyan me-2" aria-hidden="true"></i>Cộng đồng Robotics và AI</h2>
         <p class="text-secondary mb-4">Bài gửi sẽ xuất hiện trên cộng đồng sau khi Admin duyệt.</p>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-cyan rounded-pill px-3 py-2" asp-action="ShareKnowledge"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i> Viết bài mới</a>
             <a class="btn btn-outline-secondary rounded-pill px-3 py-2" href="@(publicSite + Url.Action("Index", "Knowledge"))">Đọc bài viết trên website</a>
-            @if (!User.HasClaim(AdminAccess.LoginProviderClaim, "google"))
-            {
-                <a class="btn btn-outline-secondary rounded-pill px-3 py-2" asp-action="ChangePassword">Đổi mật khẩu</a>
-            }
         </div>
     </section>
     @if (Model.Count > 0)
@@ -65,4 +61,3 @@
             </ul>
         </section>
     }
-</div>

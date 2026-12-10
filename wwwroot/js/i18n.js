@@ -752,7 +752,7 @@
         ["Đăng ký tài khoản", "Create an account"],
         ["Đăng ký bằng Google", "Sign up with Google"],
         ["Quay lại đăng nhập", "Back to sign in"],
-        ["Mật khẩu (12–128 ký tự)", "Password (12–128 characters)"],
+        ["Mật khẩu phải có 6–128 ký tự và khớp với ô xác nhận.", "Enter a password of 6–128 characters and confirm it with the same password."],
         ["Đăng nhập RoboLab", "Sign in to RoboLab"],
         ["Người dùng", "User"],
         ["Tài khoản của tôi", "My account"],

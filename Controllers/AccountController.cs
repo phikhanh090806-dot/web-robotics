@@ -118,9 +118,9 @@ public class AccountController(AdminAccountDbContext db, IPasswordHasher<AdminAc
             ViewBag.Error = "Tên đăng nhập phải có 3–80 ký tự, gồm chữ cái không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.";
             return View();
         }
-        if (password is not { Length: >= 12 and <= 128 } || password != confirmPassword)
+        if (password is not { Length: >= 6 and <= 128 } || password != confirmPassword)
         {
-            ViewBag.Error = "Mật khẩu phải có 12–128 ký tự và khớp với ô xác nhận.";
+            ViewBag.Error = "Mật khẩu phải có 6–128 ký tự và khớp với ô xác nhận.";
             return View();
         }
 
